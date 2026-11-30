@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Soft blush background -->
+    <path
+        android:fillColor="#FDEBF0"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Minimalist black cat silhouette head + ears -->
+    <path
+        android:fillColor="#1A1718"
+        android:pathData="M30,44 L36,24 L47,36 C51,35 57,35 61,36 L72,24 L78,44 C82,50 83,59 79,68 C75,77 65,83 54,83 C43,83 33,77 29,68 C25,59 26,50 30,44 Z" />
+    <!-- Eyes -->
+    <path
+        android:fillColor="#FFF9FA"
+        android:pathData="M43,54m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+    <path
+        android:fillColor="#FFF9FA"
+        android:pathData="M65,54m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" />
+    <!-- Tiny rose nose -->
+    <path
+        android:fillColor="#D96B8A"
+        android:pathData="M51.5,61 L56.5,61 L54,64 Z" />
+</vector>

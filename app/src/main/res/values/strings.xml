@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KuroShelf</string>
+    <string name="share_to_wishlist_label">Save to KuroShelf Wishlist</string>
+    <string name="widget_label">KuroShelf Routine</string>
+    <string name="widget_description">Check off your AM &amp; PM skincare routine right from your home screen.</string>
+</resources>

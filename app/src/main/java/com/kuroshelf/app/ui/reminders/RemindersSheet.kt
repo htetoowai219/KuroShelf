@@ -315,6 +315,8 @@ private fun KuroTimePickerDialog(
                 state = pickerState,
                 colors = TimePickerDefaults.colors(
                     clockDialColor = KuroColors.Surface,
+                    clockDialSelectedContentColor = KuroColors.OnRoseAccent,
+                    clockDialUnselectedContentColor = KuroColors.TextPrimary,
                     selectorColor = KuroColors.RoseAccent,
                     containerColor = KuroColors.Background,
                     periodSelectorBorderColor = KuroColors.Border,

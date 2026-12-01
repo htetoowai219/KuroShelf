@@ -21,9 +21,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.SaveAlt
@@ -52,6 +55,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuroshelf.app.data.local.entity.RoutineStepEntity
 import com.kuroshelf.app.domain.model.MascotState
 import com.kuroshelf.app.domain.model.RoutinePeriod
+import com.kuroshelf.app.domain.model.ThemeMode
+import com.kuroshelf.app.ui.appearance.AppearanceSheet
 import com.kuroshelf.app.ui.backup.BackupSheet
 import com.kuroshelf.app.ui.backup.BackupViewModel
 import com.kuroshelf.app.ui.components.KuroChip
@@ -68,6 +73,8 @@ fun RoutinesScreen(
     viewModel: RoutinesViewModel,
     remindersViewModel: RemindersViewModel,
     backupViewModel: BackupViewModel,
+    themeMode: ThemeMode,
+    onSelectThemeMode: (ThemeMode) -> Unit,
     onNavigateToShelf: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,6 +95,7 @@ fun RoutinesScreen(
     var showSheet by remember { mutableStateOf(false) }
     var showRemindersSheet by remember { mutableStateOf(false) }
     var showBackupSheet by remember { mutableStateOf(false) }
+    var showAppearanceSheet by remember { mutableStateOf(false) }
     var editingStep by remember { mutableStateOf<RoutineStepEntity?>(null) }
 
     Scaffold(
@@ -117,9 +125,10 @@ fun RoutinesScreen(
 
             HomeMascotHeader(
                 mascotState = uiState.mascotState,
-                selectedPeriod = uiState.selectedPeriod,
                 expiringOrExpiredCount = uiState.expiringOrExpiredCount,
                 hasActiveReminders = reminderSettings.hasAnyEnabled,
+                themeMode = themeMode,
+                onOpenAppearance = { showAppearanceSheet = true },
                 onOpenReminders = { showRemindersSheet = true },
                 onOpenBackup = { showBackupSheet = true },
                 onNavigateToShelf = onNavigateToShelf
@@ -243,14 +252,23 @@ fun RoutinesScreen(
             onDismiss = { showBackupSheet = false }
         )
     }
+
+    if (showAppearanceSheet) {
+        AppearanceSheet(
+            selectedMode = themeMode,
+            onSelectMode = onSelectThemeMode,
+            onDismiss = { showAppearanceSheet = false }
+        )
+    }
 }
 
 @Composable
 private fun HomeMascotHeader(
     mascotState: MascotState,
-    selectedPeriod: RoutinePeriod,
     expiringOrExpiredCount: Int,
     hasActiveReminders: Boolean,
+    themeMode: ThemeMode,
+    onOpenAppearance: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenBackup: () -> Unit,
     onNavigateToShelf: () -> Unit
@@ -262,14 +280,7 @@ private fun HomeMascotHeader(
         MascotState.IDLE_LOUNGE,
         MascotState.EMPTY_CURIOUS,
         MascotState.BOTTLE_FINISHED,
-        MascotState.WISHLIST_DREAMING -> {
-            val sub = if (selectedPeriod == RoutinePeriod.AM) {
-                "Morning skincare checklist · resets at midnight"
-            } else {
-                "Evening skincare checklist · resets at midnight"
-            }
-            "KuroShelf" to sub
-        }
+        MascotState.WISHLIST_DREAMING -> "KuroShelf" to null
     }
 
     KuroFlatCard(containerColor = KuroColors.Surface) {
@@ -290,27 +301,45 @@ private fun HomeMascotHeader(
                         text = headline,
                         style = MaterialTheme.typography.titleLarge
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    if (subtitle != null) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
+                        onClick = onOpenAppearance,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = when (themeMode) {
+                                ThemeMode.DARK -> Icons.Rounded.DarkMode
+                                ThemeMode.LIGHT -> Icons.Rounded.LightMode
+                                ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                            },
+                            contentDescription = "Appearance",
+                            tint = KuroColors.TextSecondary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    IconButton(
                         onClick = onOpenBackup,
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.SaveAlt,
                             contentDescription = "Backup and restore",
-                            tint = KuroColors.TextSecondary
+                            tint = KuroColors.TextSecondary,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                     Box {
                         IconButton(
                             onClick = onOpenReminders,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
                                 imageVector = if (hasActiveReminders) {
@@ -323,14 +352,15 @@ private fun HomeMascotHeader(
                                     KuroColors.RoseAccentDark
                                 } else {
                                     KuroColors.TextSecondary
-                                }
+                                },
+                                modifier = Modifier.size(21.dp)
                             )
                         }
                         if (hasActiveReminders) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(top = 8.dp, end = 8.dp)
+                                    .padding(top = 6.dp, end = 6.dp)
                                     .size(7.dp)
                                     .clip(CircleShape)
                                     .background(KuroColors.RoseAccent)

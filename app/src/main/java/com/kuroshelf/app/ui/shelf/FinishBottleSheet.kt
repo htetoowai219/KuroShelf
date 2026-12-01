@@ -196,8 +196,8 @@ fun FinishBottleSheet(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = KuroColors.OnRoseAccent,
                                 checkedTrackColor = KuroColors.RoseAccent,
-                                uncheckedThumbColor = KuroColors.Surface,
-                                uncheckedTrackColor = KuroColors.Border,
+                                uncheckedThumbColor = KuroColors.TextSecondary,
+                                uncheckedTrackColor = KuroColors.BlushContainer,
                                 uncheckedBorderColor = KuroColors.Border
                             )
                         )

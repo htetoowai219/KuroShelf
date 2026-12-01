@@ -28,6 +28,7 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
+import androidx.glance.color.ColorProvider as DayNightColorProvider
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -54,9 +55,11 @@ import com.kuroshelf.app.domain.DaySchedule
 import com.kuroshelf.app.domain.ReminderTimeCalculator
 import com.kuroshelf.app.domain.RoutineLogic
 import com.kuroshelf.app.domain.model.RoutinePeriod
+import com.kuroshelf.app.domain.model.ThemeMode
 import com.kuroshelf.app.ui.navigation.AppIntentExtras
 import com.kuroshelf.app.ui.navigation.KuroTab
-import com.kuroshelf.app.ui.theme.KuroColors
+import com.kuroshelf.app.ui.theme.DarkKuroPalette
+import com.kuroshelf.app.ui.theme.LightKuroPalette
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -73,6 +76,16 @@ private data class WidgetStepItem(
     val isCheckedToday: Boolean
 )
 
+private fun widgetColor(
+    themeMode: ThemeMode,
+    light: Color,
+    dark: Color
+): ColorProvider = when (themeMode) {
+    ThemeMode.SYSTEM -> DayNightColorProvider(day = light, night = dark)
+    ThemeMode.LIGHT -> ColorProvider(light)
+    ThemeMode.DARK -> ColorProvider(dark)
+}
+
 object WidgetUpdater {
     suspend fun refreshAll(context: Context) {
         RoutineGlanceWidget().updateAll(context.applicationContext)
@@ -88,7 +101,9 @@ class RoutineGlanceWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val repository = (context.applicationContext as KuroShelfApp).container.repository
+        val container = (context.applicationContext as KuroShelfApp).container
+        val repository = container.repository
+        val themeMode = container.appearancePreferences.getThemeModeSnapshot()
         val today = LocalDate.now()
         val defaultPeriod = ReminderTimeCalculator.defaultWidgetPeriod(LocalTime.now())
 
@@ -126,6 +141,7 @@ class RoutineGlanceWidget : GlanceAppWidget() {
             val hasOffDaySteps = hasOffDayStepsByPeriod[activePeriod] == true
             RoutineWidgetContent(
                 context = context,
+                themeMode = themeMode,
                 activePeriod = activePeriod,
                 steps = steps,
                 hasOffDaySteps = hasOffDaySteps
@@ -137,6 +153,7 @@ class RoutineGlanceWidget : GlanceAppWidget() {
 @Composable
 private fun RoutineWidgetContent(
     context: Context,
+    themeMode: ThemeMode,
     activePeriod: RoutinePeriod,
     steps: List<WidgetStepItem>,
     hasOffDaySteps: Boolean
@@ -154,7 +171,7 @@ private fun RoutineWidgetContent(
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ColorProvider(KuroColors.Background))
+            .background(widgetColor(themeMode, LightKuroPalette.background, DarkKuroPalette.background))
             .cornerRadius(20.dp)
             .padding(12.dp)
     ) {
@@ -172,14 +189,16 @@ private fun RoutineWidgetContent(
                 Image(
                     provider = ImageProvider(R.drawable.ic_kuro_notification),
                     contentDescription = "KuroShelf",
-                    colorFilter = ColorFilter.tint(ColorProvider(KuroColors.KuroBlack)),
+                    colorFilter = ColorFilter.tint(
+                        widgetColor(themeMode, LightKuroPalette.kuroBlack, DarkKuroPalette.roseAccent)
+                    ),
                     modifier = GlanceModifier.size(20.dp)
                 )
                 Spacer(modifier = GlanceModifier.width(6.dp))
                 Text(
                     text = "KuroShelf",
                     style = TextStyle(
-                        color = ColorProvider(KuroColors.TextPrimary),
+                        color = widgetColor(themeMode, LightKuroPalette.textPrimary, DarkKuroPalette.textPrimary),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -189,9 +208,11 @@ private fun RoutineWidgetContent(
                     Box(
                         modifier = GlanceModifier
                             .background(
-                                ColorProvider(
-                                    if (allDone) KuroColors.StatusActiveBg else KuroColors.BlushContainer
-                                )
+                                if (allDone) {
+                                    widgetColor(themeMode, LightKuroPalette.statusActiveBg, DarkKuroPalette.statusActiveBg)
+                                } else {
+                                    widgetColor(themeMode, LightKuroPalette.blushContainer, DarkKuroPalette.blushContainer)
+                                }
                             )
                             .cornerRadius(99.dp)
                             .padding(horizontal = 7.dp, vertical = 2.dp),
@@ -200,9 +221,11 @@ private fun RoutineWidgetContent(
                         Text(
                             text = if (allDone) "Done" else "$completedCount/$totalCount",
                             style = TextStyle(
-                                color = ColorProvider(
-                                    if (allDone) KuroColors.StatusActiveText else KuroColors.RoseAccentDark
-                                ),
+                                color = if (allDone) {
+                                    widgetColor(themeMode, LightKuroPalette.statusActiveText, DarkKuroPalette.statusActiveText)
+                                } else {
+                                    widgetColor(themeMode, LightKuroPalette.roseAccentDark, DarkKuroPalette.roseAccentDark)
+                                },
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -214,7 +237,7 @@ private fun RoutineWidgetContent(
             // AM | PM segmented pill
             Row(
                 modifier = GlanceModifier
-                    .background(ColorProvider(KuroColors.Surface))
+                    .background(widgetColor(themeMode, LightKuroPalette.surface, DarkKuroPalette.surface))
                     .cornerRadius(99.dp)
                     .padding(2.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -224,9 +247,11 @@ private fun RoutineWidgetContent(
                     Box(
                         modifier = GlanceModifier
                             .background(
-                                ColorProvider(
-                                    if (selected) KuroColors.RoseAccent else KuroColors.Surface
-                                )
+                                if (selected) {
+                                    widgetColor(themeMode, LightKuroPalette.roseAccent, DarkKuroPalette.roseAccent)
+                                } else {
+                                    widgetColor(themeMode, LightKuroPalette.surface, DarkKuroPalette.surface)
+                                }
                             )
                             .cornerRadius(99.dp)
                             .clickable(
@@ -240,9 +265,11 @@ private fun RoutineWidgetContent(
                         Text(
                             text = period.displayName,
                             style = TextStyle(
-                                color = ColorProvider(
-                                    if (selected) KuroColors.OnRoseAccent else KuroColors.TextSecondary
-                                ),
+                                color = if (selected) {
+                                    widgetColor(themeMode, LightKuroPalette.onRoseAccent, DarkKuroPalette.onRoseAccent)
+                                } else {
+                                    widgetColor(themeMode, LightKuroPalette.textSecondary, DarkKuroPalette.textSecondary)
+                                },
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -258,7 +285,7 @@ private fun RoutineWidgetContent(
             Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(ColorProvider(KuroColors.Surface))
+                    .background(widgetColor(themeMode, LightKuroPalette.surface, DarkKuroPalette.surface))
                     .cornerRadius(14.dp)
                     .clickable(actionStartActivity(openRoutinesIntent))
                     .padding(14.dp),
@@ -271,7 +298,7 @@ private fun RoutineWidgetContent(
                         "No ${activePeriod.displayName} steps yet — tap to add"
                     },
                     style = TextStyle(
-                        color = ColorProvider(KuroColors.TextSecondary),
+                        color = widgetColor(themeMode, LightKuroPalette.textSecondary, DarkKuroPalette.textSecondary),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -281,7 +308,7 @@ private fun RoutineWidgetContent(
             LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
                 items(steps, itemId = { it.id }) { step ->
                     Column(modifier = GlanceModifier.fillMaxWidth()) {
-                        WidgetStepRow(step = step)
+                        WidgetStepRow(step = step, themeMode = themeMode)
                         Spacer(modifier = GlanceModifier.height(6.dp))
                     }
                 }
@@ -291,14 +318,21 @@ private fun RoutineWidgetContent(
 }
 
 @Composable
-private fun WidgetStepRow(step: WidgetStepItem) {
+private fun WidgetStepRow(
+    step: WidgetStepItem,
+    themeMode: ThemeMode
+) {
     val checked = step.isCheckedToday
-    val rowBg = if (checked) KuroColors.BlushContainer else KuroColors.Surface
+    val rowBg = if (checked) {
+        widgetColor(themeMode, LightKuroPalette.blushContainer, DarkKuroPalette.blushContainer)
+    } else {
+        widgetColor(themeMode, LightKuroPalette.surface, DarkKuroPalette.surface)
+    }
 
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .background(ColorProvider(rowBg))
+            .background(rowBg)
             .cornerRadius(12.dp)
             .clickable(
                 actionRunCallback<ToggleRoutineStepAction>(
@@ -312,9 +346,11 @@ private fun WidgetStepRow(step: WidgetStepItem) {
             modifier = GlanceModifier
                 .size(22.dp)
                 .background(
-                    ColorProvider(
-                        if (checked) KuroColors.RoseAccent else KuroColors.Border
-                    )
+                    if (checked) {
+                        widgetColor(themeMode, LightKuroPalette.roseAccent, DarkKuroPalette.roseAccent)
+                    } else {
+                        widgetColor(themeMode, LightKuroPalette.border, DarkKuroPalette.border)
+                    }
                 )
                 .cornerRadius(99.dp),
             contentAlignment = Alignment.Center
@@ -323,7 +359,7 @@ private fun WidgetStepRow(step: WidgetStepItem) {
                 Text(
                     text = "✓",
                     style = TextStyle(
-                        color = ColorProvider(Color.White),
+                        color = widgetColor(themeMode, LightKuroPalette.onRoseAccent, DarkKuroPalette.onRoseAccent),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -332,7 +368,7 @@ private fun WidgetStepRow(step: WidgetStepItem) {
                 Box(
                     modifier = GlanceModifier
                         .size(18.dp)
-                        .background(ColorProvider(KuroColors.Surface))
+                        .background(widgetColor(themeMode, LightKuroPalette.surface, DarkKuroPalette.surface))
                         .cornerRadius(99.dp)
                 ) {}
             }
@@ -345,9 +381,11 @@ private fun WidgetStepRow(step: WidgetStepItem) {
                 text = step.title,
                 maxLines = 1,
                 style = TextStyle(
-                    color = ColorProvider(
-                        if (checked) KuroColors.TextSecondary else KuroColors.TextPrimary
-                    ),
+                    color = if (checked) {
+                        widgetColor(themeMode, LightKuroPalette.textSecondary, DarkKuroPalette.textSecondary)
+                    } else {
+                        widgetColor(themeMode, LightKuroPalette.textPrimary, DarkKuroPalette.textPrimary)
+                    },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None
@@ -358,7 +396,7 @@ private fun WidgetStepRow(step: WidgetStepItem) {
                     text = step.linkedProductName,
                     maxLines = 1,
                     style = TextStyle(
-                        color = ColorProvider(KuroColors.RoseAccentDark),
+                        color = widgetColor(themeMode, LightKuroPalette.roseAccentDark, DarkKuroPalette.roseAccentDark),
                         fontSize = 11.sp
                     )
                 )

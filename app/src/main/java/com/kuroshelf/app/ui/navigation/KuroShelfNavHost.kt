@@ -31,6 +31,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.kuroshelf.app.AppContainer
 import com.kuroshelf.app.domain.SharedWishlistDraft
+import com.kuroshelf.app.domain.model.ThemeMode
 import com.kuroshelf.app.ui.backup.BackupViewModel
 import com.kuroshelf.app.ui.reminders.RemindersViewModel
 import com.kuroshelf.app.ui.routines.RoutinesScreen
@@ -54,6 +55,8 @@ enum class KuroTab(
 @Composable
 fun KuroShelfNavHost(
     container: AppContainer,
+    themeMode: ThemeMode,
+    onSelectThemeMode: (ThemeMode) -> Unit,
     pendingIntent: PendingAppIntent? = null,
     onPendingIntentConsumed: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -161,6 +164,8 @@ fun KuroShelfNavHost(
                     viewModel = routinesViewModel,
                     remindersViewModel = remindersViewModel,
                     backupViewModel = backupViewModel,
+                    themeMode = themeMode,
+                    onSelectThemeMode = onSelectThemeMode,
                     onNavigateToShelf = { navigateToTab(KuroTab.SHELF.route) }
                 )
             }

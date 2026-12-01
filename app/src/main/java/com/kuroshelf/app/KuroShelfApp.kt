@@ -2,6 +2,7 @@ package com.kuroshelf.app
 
 import android.app.Application
 import com.kuroshelf.app.data.local.KuroShelfDatabase
+import com.kuroshelf.app.data.preferences.AppearancePreferencesRepository
 import com.kuroshelf.app.data.preferences.ReminderPreferencesRepository
 import com.kuroshelf.app.data.repository.KuroShelfRepository
 import com.kuroshelf.app.notifications.KuroNotificationHelper
@@ -20,6 +21,8 @@ class AppContainer(application: Application) {
     )
     val reminderPreferences: ReminderPreferencesRepository =
         ReminderPreferencesRepository(application)
+    val appearancePreferences: AppearancePreferencesRepository =
+        AppearancePreferencesRepository(application)
     val notificationScheduler: NotificationScheduler =
         NotificationScheduler(application)
 }

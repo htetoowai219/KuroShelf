@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -280,7 +281,11 @@ fun KuroPrimaryButton(
             disabledContentColor = KuroColors.TextMuted
         )
     ) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = Color.Unspecified)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = LocalContentColor.current
+        )
     }
 }
 
@@ -303,12 +308,20 @@ fun KuroSecondaryButton(
             contentColor = KuroColors.TextPrimary
         )
     ) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = Color.Unspecified)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = LocalContentColor.current
+        )
     }
 }
 
 @Composable
 fun kuroTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = KuroColors.TextPrimary,
+    unfocusedTextColor = KuroColors.TextPrimary,
+    focusedPlaceholderColor = KuroColors.TextMuted,
+    unfocusedPlaceholderColor = KuroColors.TextMuted,
     focusedBorderColor = KuroColors.RoseAccent,
     unfocusedBorderColor = KuroColors.Border,
     focusedLabelColor = KuroColors.RoseAccentDark,

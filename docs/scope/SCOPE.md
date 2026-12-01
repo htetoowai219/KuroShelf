@@ -25,6 +25,7 @@ Out of scope for the current roadmap so phases stay focused:
 | 01 | Core Offline App | Verified | [01-core-offline-app.md](plans/01-core-offline-app.md) |
 | 02 | Android-Native Superpowers | Verified | [02-android-native-superpowers.md](plans/02-android-native-superpowers.md) |
 | 03 | Iteration & Polish | Verified | [03-iteration-and-polish.md](plans/03-iteration-and-polish.md) |
+| 04 | Dark Mode | Verified | [04-dark-mode.md](plans/04-dark-mode.md) |
 
 ---
 
@@ -66,3 +67,15 @@ Deepen daily utility and personality with day-of-week skin cycling schedules, pr
   - [x] Local JSON backup/export & atomic restore via Android SAF (`BackupSheet`)
 - [x] Verify phase: `/check verify Iteration & Polish`
 Plan: [03-iteration-and-polish.md](plans/03-iteration-and-polish.md) · Code: `app/src/main/java/com/kuroshelf/app/data/`, `app/src/main/java/com/kuroshelf/app/domain/`, `app/src/main/java/com/kuroshelf/app/ui/routines/`, `app/src/main/java/com/kuroshelf/app/ui/shelf/`, `app/src/main/java/com/kuroshelf/app/ui/backup/`, `app/src/main/java/com/kuroshelf/app/ui/components/`, `app/src/test/java/com/kuroshelf/app/domain/`
+
+### 04. Dark Mode · Verified
+Add a cohesive dark pink/charcoal theme across the app, home-screen widget, and `KuroMascot` (keeping the all-black cat legible on dark surfaces) with a persisted Light / Dark / System appearance preference.
+**Done when:** You can switch between `System`, `Light`, and `Dark` modes (persisted across restarts), every screen, modal sheet, status badge, and system bar renders cleanly in the flat dark palette with clear contrast, the all-black cat mascot remains crisp and readable against dark surfaces, and the home-screen routine widget follows dark mode cleanly.
+- [x] Architect plan: `/architect Dark Mode`
+- [x] Build phase: `/develop Dark Mode`
+  - [x] `ThemeMode` domain/tests, DataStore preferences, reactive `KuroColorPalette` & `values-night` theme
+  - [x] `MainActivity` edge-to-edge sync & `AppearanceSheet` entry point in `RoutinesScreen`
+  - [x] `KuroMascot` dark-mode halo/rim contrast & dark screen/sheet audit
+  - [x] `RoutineGlanceWidget` `ThemeMode`-aware dark palette & live refresh wiring
+- [x] Verify phase: `/check verify Dark Mode`
+Plan: [04-dark-mode.md](plans/04-dark-mode.md) · Code: `app/src/main/java/com/kuroshelf/app/domain/model/ThemeMode.kt`, `app/src/main/java/com/kuroshelf/app/data/preferences/AppearancePreferencesRepository.kt`, `app/src/main/java/com/kuroshelf/app/ui/theme/`, `app/src/main/java/com/kuroshelf/app/ui/appearance/`, `app/src/main/java/com/kuroshelf/app/ui/components/KuroMascot.kt`, `app/src/main/java/com/kuroshelf/app/ui/widget/RoutineGlanceWidget.kt`, `app/src/main/res/values-night/themes.xml`, `app/src/test/java/com/kuroshelf/app/domain/ThemeModeTest.kt`

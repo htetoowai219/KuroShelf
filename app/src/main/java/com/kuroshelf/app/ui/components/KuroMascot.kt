@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -28,7 +29,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kuroshelf.app.domain.model.MascotState
-import com.kuroshelf.app.ui.theme.KuroColors
+import com.kuroshelf.app.ui.theme.KuroColorPalette
+import com.kuroshelf.app.ui.theme.LocalKuroColors
+import com.kuroshelf.app.ui.theme.LocalKuroIsDark
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -38,6 +41,9 @@ fun KuroMascot(
     modifier: Modifier = Modifier,
     size: Dp = 72.dp
 ) {
+    val colors = LocalKuroColors.current
+    val isDark = LocalKuroIsDark.current
+
     val description = when (state) {
         MascotState.IDLE_LOUNGE -> "Kuro the black cat lounging calmly"
         MascotState.AM_COMPLETE -> "Kuro the black cat celebrating morning routine completion"
@@ -102,26 +108,35 @@ fun KuroMascot(
         val cx = w / 2f
         val cy = h / 2f
         val bobY = breathProgress * (h * 0.018f)
+        val backdropColor = if (isDark) colors.kuroDarkBackdrop else colors.blushContainer
 
-        // Soft flat blush circle backdrop
+        // Soft flat blush circle backdrop (dusty-blush + subtle hairline ring in dark mode)
         drawCircle(
-            color = KuroColors.BlushContainer,
+            color = backdropColor,
             radius = minOf(w, h) * 0.46f,
             center = Offset(cx, cy)
         )
+        if (isDark) {
+            drawCircle(
+                color = colors.kuroDarkBackdropRing,
+                radius = minOf(w, h) * 0.46f,
+                center = Offset(cx, cy),
+                style = Stroke(width = w * 0.014f)
+            )
+        }
 
         translate(top = bobY) {
             rotate(degrees = animatedTilt, pivot = Offset(cx, cy * 1.06f)) {
-                drawCatEarsAndHead(w, h, earTwitch)
+                drawCatEarsAndHead(w, h, earTwitch, colors, isDark)
 
                 when (state) {
-                    MascotState.IDLE_LOUNGE -> drawIdleFace(w, h)
-                    MascotState.AM_COMPLETE -> drawAmCompleteFace(w, h)
-                    MascotState.PM_SHEET_MASK -> drawPmSheetMaskFace(w, h)
-                    MascotState.EXPIRY_ALERT -> drawExpiryAlertFace(w, h, isBlinking)
-                    MascotState.EMPTY_CURIOUS -> drawCuriousFace(w, h, isBlinking)
-                    MascotState.BOTTLE_FINISHED -> drawBottleFinishedFace(w, h)
-                    MascotState.WISHLIST_DREAMING -> drawDreamingFace(w, h, isBlinking)
+                    MascotState.IDLE_LOUNGE -> drawIdleFace(w, h, colors)
+                    MascotState.AM_COMPLETE -> drawAmCompleteFace(w, h, colors)
+                    MascotState.PM_SHEET_MASK -> drawPmSheetMaskFace(w, h, colors)
+                    MascotState.EXPIRY_ALERT -> drawExpiryAlertFace(w, h, isBlinking, colors)
+                    MascotState.EMPTY_CURIOUS -> drawCuriousFace(w, h, isBlinking, colors)
+                    MascotState.BOTTLE_FINISHED -> drawBottleFinishedFace(w, h, colors)
+                    MascotState.WISHLIST_DREAMING -> drawDreamingFace(w, h, isBlinking, colors)
                 }
             }
         }
@@ -129,31 +144,39 @@ fun KuroMascot(
         // State-specific minimalist companion accent outside the head tilt
         val accentPivot = Offset(w * 0.82f, h * 0.22f)
         when (state) {
-            MascotState.IDLE_LOUNGE -> drawLoungingTail(w, h, breathProgress)
+            MascotState.IDLE_LOUNGE -> drawLoungingTail(w, h, breathProgress, colors, isDark)
             MascotState.AM_COMPLETE -> scale(accentPulse, pivot = accentPivot) {
-                drawSunAccent(w, h)
+                drawSunAccent(w, h, colors)
             }
             MascotState.PM_SHEET_MASK -> scale(accentPulse, pivot = accentPivot) {
-                drawMoonAccent(w, h)
+                drawMoonAccent(w, h, colors, backdropColor)
             }
             MascotState.EXPIRY_ALERT -> scale(accentPulse, pivot = accentPivot) {
-                drawAlertBadge(w, h)
+                drawAlertBadge(w, h, colors)
             }
             MascotState.EMPTY_CURIOUS -> scale(accentPulse, pivot = accentPivot) {
-                drawCuriousAccent(w, h)
+                drawCuriousAccent(w, h, colors)
             }
             MascotState.BOTTLE_FINISHED -> scale(accentPulse, pivot = accentPivot) {
-                drawFinishedSparkleAccent(w, h)
+                drawFinishedSparkleAccent(w, h, colors)
             }
             MascotState.WISHLIST_DREAMING -> scale(accentPulse, pivot = accentPivot) {
-                drawDreamingHeartAccent(w, h)
+                drawDreamingHeartAccent(w, h, colors)
             }
         }
     }
 }
 
-private fun DrawScope.drawCatEarsAndHead(w: Float, h: Float, earTwitchDegrees: Float) {
-    val kuro = KuroColors.KuroBlack
+private fun DrawScope.drawCatEarsAndHead(
+    w: Float,
+    h: Float,
+    earTwitchDegrees: Float,
+    colors: KuroColorPalette,
+    isDark: Boolean
+) {
+    val kuro = colors.kuroBlack
+    val rimColor = colors.kuroDarkRim.copy(alpha = 0.72f)
+    val rimStroke = Stroke(width = w * 0.015f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
     // Left ear
     val leftEar = Path().apply {
@@ -163,6 +186,9 @@ private fun DrawScope.drawCatEarsAndHead(w: Float, h: Float, earTwitchDegrees: F
         close()
     }
     drawPath(leftEar, color = kuro)
+    if (isDark) {
+        drawPath(leftEar, color = rimColor, style = rimStroke)
+    }
 
     // Right ear with subtle periodic twitch
     rotate(degrees = earTwitchDegrees, pivot = Offset(w * 0.65f, h * 0.38f)) {
@@ -173,6 +199,9 @@ private fun DrawScope.drawCatEarsAndHead(w: Float, h: Float, earTwitchDegrees: F
             close()
         }
         drawPath(rightEar, color = kuro)
+        if (isDark) {
+            drawPath(rightEar, color = rimColor, style = rimStroke)
+        }
 
         val rightInnerEar = Path().apply {
             moveTo(w * 0.705f, h * 0.43f)
@@ -180,7 +209,7 @@ private fun DrawScope.drawCatEarsAndHead(w: Float, h: Float, earTwitchDegrees: F
             lineTo(w * 0.60f, h * 0.36f)
             close()
         }
-        drawPath(rightInnerEar, color = KuroColors.RoseAccent.copy(alpha = 0.45f))
+        drawPath(rightInnerEar, color = colors.roseAccent.copy(alpha = 0.50f))
     }
 
     // Subtle blush inner left ear
@@ -190,7 +219,7 @@ private fun DrawScope.drawCatEarsAndHead(w: Float, h: Float, earTwitchDegrees: F
         lineTo(w * 0.40f, h * 0.36f)
         close()
     }
-    drawPath(leftInnerEar, color = KuroColors.RoseAccent.copy(alpha = 0.45f))
+    drawPath(leftInnerEar, color = colors.roseAccent.copy(alpha = 0.50f))
 
     // Rounded cat head
     drawOval(
@@ -198,43 +227,69 @@ private fun DrawScope.drawCatEarsAndHead(w: Float, h: Float, earTwitchDegrees: F
         topLeft = Offset(w * 0.22f, h * 0.32f),
         size = Size(w * 0.56f, h * 0.48f)
     )
+    if (isDark) {
+        drawOval(
+            color = rimColor,
+            topLeft = Offset(w * 0.22f, h * 0.32f),
+            size = Size(w * 0.56f, h * 0.48f),
+            style = rimStroke
+        )
+    }
 
     // Tiny flat paws resting at the bottom
+    val pawRadius = CornerRadius(w * 0.05f, w * 0.05f)
     drawRoundRect(
         color = kuro,
         topLeft = Offset(w * 0.31f, h * 0.75f),
         size = Size(w * 0.14f, h * 0.09f),
-        cornerRadius = CornerRadius(w * 0.05f, w * 0.05f)
+        cornerRadius = pawRadius
     )
     drawRoundRect(
         color = kuro,
         topLeft = Offset(w * 0.55f, h * 0.75f),
         size = Size(w * 0.14f, h * 0.09f),
-        cornerRadius = CornerRadius(w * 0.05f, w * 0.05f)
+        cornerRadius = pawRadius
     )
+    if (isDark) {
+        drawRoundRect(
+            color = rimColor,
+            topLeft = Offset(w * 0.31f, h * 0.75f),
+            size = Size(w * 0.14f, h * 0.09f),
+            cornerRadius = pawRadius,
+            style = rimStroke
+        )
+        drawRoundRect(
+            color = rimColor,
+            topLeft = Offset(w * 0.55f, h * 0.75f),
+            size = Size(w * 0.14f, h * 0.09f),
+            cornerRadius = pawRadius,
+            style = rimStroke
+        )
+    }
 }
 
-private fun DrawScope.drawNoseAndMouth(w: Float, h: Float) {
+private fun DrawScope.drawNoseAndMouth(w: Float, h: Float, colors: KuroColorPalette) {
     val nose = Path().apply {
         moveTo(w * 0.475f, h * 0.60f)
         lineTo(w * 0.525f, h * 0.60f)
         lineTo(w * 0.50f, h * 0.635f)
         close()
     }
-    drawPath(nose, color = KuroColors.RoseAccent)
+    drawPath(nose, color = colors.roseAccent)
 }
 
-private fun DrawScope.drawClosedBlinkEyes(w: Float, h: Float) {
+private fun DrawScope.drawClosedBlinkEyes(w: Float, h: Float, colors: KuroColorPalette) {
     val strokeWidth = w * 0.03f
+    val eyeColor = colors.kuroSheetMask
     drawLine(
-        color = KuroColors.Background,
+        color = eyeColor,
         start = Offset(w * 0.34f, h * 0.54f),
         end = Offset(w * 0.44f, h * 0.54f),
         strokeWidth = strokeWidth,
         cap = StrokeCap.Round
     )
     drawLine(
-        color = KuroColors.Background,
+        color = eyeColor,
         start = Offset(w * 0.56f, h * 0.54f),
         end = Offset(w * 0.66f, h * 0.54f),
         strokeWidth = strokeWidth,
@@ -242,21 +297,22 @@ private fun DrawScope.drawClosedBlinkEyes(w: Float, h: Float) {
     )
 }
 
-private fun DrawScope.drawRosyCheeks(w: Float, h: Float) {
+private fun DrawScope.drawRosyCheeks(w: Float, h: Float, colors: KuroColorPalette) {
     drawOval(
-        color = KuroColors.KuroBlushCheek.copy(alpha = 0.75f),
+        color = colors.kuroBlushCheek.copy(alpha = 0.75f),
         topLeft = Offset(w * 0.28f, h * 0.59f),
         size = Size(w * 0.09f, h * 0.055f)
     )
     drawOval(
-        color = KuroColors.KuroBlushCheek.copy(alpha = 0.75f),
+        color = colors.kuroBlushCheek.copy(alpha = 0.75f),
         topLeft = Offset(w * 0.63f, h * 0.59f),
         size = Size(w * 0.09f, h * 0.055f)
     )
 }
 
-private fun DrawScope.drawIdleFace(w: Float, h: Float) {
+private fun DrawScope.drawIdleFace(w: Float, h: Float, colors: KuroColorPalette) {
     val stroke = Stroke(width = w * 0.032f, cap = StrokeCap.Round)
+    val eyeColor = colors.kuroSheetMask
     // Relaxed curved resting eyes
     val leftEye = Path().apply {
         moveTo(w * 0.34f, h * 0.54f)
@@ -266,13 +322,14 @@ private fun DrawScope.drawIdleFace(w: Float, h: Float) {
         moveTo(w * 0.56f, h * 0.54f)
         quadraticTo(w * 0.61f, h * 0.58f, w * 0.66f, h * 0.54f)
     }
-    drawPath(leftEye, color = KuroColors.Background, style = stroke)
-    drawPath(rightEye, color = KuroColors.Background, style = stroke)
-    drawNoseAndMouth(w, h)
+    drawPath(leftEye, color = eyeColor, style = stroke)
+    drawPath(rightEye, color = eyeColor, style = stroke)
+    drawNoseAndMouth(w, h, colors)
 }
 
-private fun DrawScope.drawAmCompleteFace(w: Float, h: Float) {
+private fun DrawScope.drawAmCompleteFace(w: Float, h: Float, colors: KuroColorPalette) {
     val stroke = Stroke(width = w * 0.035f, cap = StrokeCap.Round)
+    val eyeColor = colors.kuroSheetMask
     // Joyful upward arc eyes (^ ^)
     val leftEye = Path().apply {
         moveTo(w * 0.34f, h * 0.55f)
@@ -282,48 +339,48 @@ private fun DrawScope.drawAmCompleteFace(w: Float, h: Float) {
         moveTo(w * 0.56f, h * 0.55f)
         quadraticTo(w * 0.61f, h * 0.48f, w * 0.66f, h * 0.55f)
     }
-    drawPath(leftEye, color = KuroColors.Background, style = stroke)
-    drawPath(rightEye, color = KuroColors.Background, style = stroke)
+    drawPath(leftEye, color = eyeColor, style = stroke)
+    drawPath(rightEye, color = eyeColor, style = stroke)
 
-    drawRosyCheeks(w, h)
-    drawNoseAndMouth(w, h)
+    drawRosyCheeks(w, h, colors)
+    drawNoseAndMouth(w, h, colors)
 }
 
-private fun DrawScope.drawPmSheetMaskFace(w: Float, h: Float) {
+private fun DrawScope.drawPmSheetMaskFace(w: Float, h: Float, colors: KuroColorPalette) {
     // Crisp white minimalist sheet mask layered over Kuro's face
     drawOval(
-        color = KuroColors.KuroSheetMask,
+        color = colors.kuroSheetMask,
         topLeft = Offset(w * 0.27f, h * 0.38f),
         size = Size(w * 0.46f, h * 0.38f)
     )
     // Soft blush outline on mask
     drawOval(
-        color = KuroColors.Border,
+        color = colors.border,
         topLeft = Offset(w * 0.27f, h * 0.38f),
         size = Size(w * 0.46f, h * 0.38f),
         style = Stroke(width = w * 0.018f)
     )
     // Eye cutouts showing Kuro's black fur + calm closed eyes
     drawOval(
-        color = KuroColors.KuroBlack,
+        color = colors.kuroBlack,
         topLeft = Offset(w * 0.33f, h * 0.49f),
         size = Size(w * 0.12f, h * 0.085f)
     )
     drawOval(
-        color = KuroColors.KuroBlack,
+        color = colors.kuroBlack,
         topLeft = Offset(w * 0.55f, h * 0.49f),
         size = Size(w * 0.12f, h * 0.085f)
     )
     val calmStroke = Stroke(width = w * 0.022f, cap = StrokeCap.Round)
     drawLine(
-        color = KuroColors.Background,
+        color = colors.kuroSheetMask,
         start = Offset(w * 0.355f, h * 0.535f),
         end = Offset(w * 0.425f, h * 0.535f),
         strokeWidth = calmStroke.width,
         cap = StrokeCap.Round
     )
     drawLine(
-        color = KuroColors.Background,
+        color = colors.kuroSheetMask,
         start = Offset(w * 0.575f, h * 0.535f),
         end = Offset(w * 0.645f, h * 0.535f),
         strokeWidth = calmStroke.width,
@@ -331,70 +388,83 @@ private fun DrawScope.drawPmSheetMaskFace(w: Float, h: Float) {
     )
     // Mouth cutout
     drawOval(
-        color = KuroColors.KuroBlack,
+        color = colors.kuroBlack,
         topLeft = Offset(w * 0.455f, h * 0.635f),
         size = Size(w * 0.09f, h * 0.055f)
     )
 }
 
-private fun DrawScope.drawExpiryAlertFace(w: Float, h: Float, isBlinking: Boolean) {
+private fun DrawScope.drawExpiryAlertFace(
+    w: Float,
+    h: Float,
+    isBlinking: Boolean,
+    colors: KuroColorPalette
+) {
     if (isBlinking) {
-        drawClosedBlinkEyes(w, h)
+        drawClosedBlinkEyes(w, h, colors)
     } else {
+        val eyeColor = colors.kuroSheetMask
         drawCircle(
-            color = KuroColors.Background,
+            color = eyeColor,
             radius = w * 0.052f,
             center = Offset(w * 0.39f, h * 0.53f)
         )
         drawCircle(
-            color = KuroColors.Background,
+            color = eyeColor,
             radius = w * 0.052f,
             center = Offset(w * 0.61f, h * 0.53f)
         )
         drawCircle(
-            color = KuroColors.KuroBlack,
+            color = colors.kuroBlack,
             radius = w * 0.022f,
             center = Offset(w * 0.395f, h * 0.53f)
         )
         drawCircle(
-            color = KuroColors.KuroBlack,
+            color = colors.kuroBlack,
             radius = w * 0.022f,
             center = Offset(w * 0.615f, h * 0.53f)
         )
     }
-    drawNoseAndMouth(w, h)
+    drawNoseAndMouth(w, h, colors)
 }
 
-private fun DrawScope.drawCuriousFace(w: Float, h: Float, isBlinking: Boolean) {
+private fun DrawScope.drawCuriousFace(
+    w: Float,
+    h: Float,
+    isBlinking: Boolean,
+    colors: KuroColorPalette
+) {
     if (isBlinking) {
-        drawClosedBlinkEyes(w, h)
+        drawClosedBlinkEyes(w, h, colors)
     } else {
+        val eyeColor = colors.kuroSheetMask
         drawCircle(
-            color = KuroColors.Background,
+            color = eyeColor,
             radius = w * 0.048f,
             center = Offset(w * 0.39f, h * 0.54f)
         )
         drawCircle(
-            color = KuroColors.Background,
+            color = eyeColor,
             radius = w * 0.054f,
             center = Offset(w * 0.61f, h * 0.53f)
         )
         drawCircle(
-            color = KuroColors.KuroBlack,
+            color = colors.kuroBlack,
             radius = w * 0.022f,
             center = Offset(w * 0.40f, h * 0.535f)
         )
         drawCircle(
-            color = KuroColors.KuroBlack,
+            color = colors.kuroBlack,
             radius = w * 0.024f,
             center = Offset(w * 0.62f, h * 0.525f)
         )
     }
-    drawNoseAndMouth(w, h)
+    drawNoseAndMouth(w, h, colors)
 }
 
-private fun DrawScope.drawBottleFinishedFace(w: Float, h: Float) {
+private fun DrawScope.drawBottleFinishedFace(w: Float, h: Float, colors: KuroColorPalette) {
     val stroke = Stroke(width = w * 0.034f, cap = StrokeCap.Round)
+    val eyeColor = colors.kuroSheetMask
     // Proud satisfied arcs
     val leftEye = Path().apply {
         moveTo(w * 0.34f, h * 0.54f)
@@ -404,11 +474,11 @@ private fun DrawScope.drawBottleFinishedFace(w: Float, h: Float) {
         moveTo(w * 0.56f, h * 0.54f)
         quadraticTo(w * 0.61f, h * 0.47f, w * 0.66f, h * 0.54f)
     }
-    drawPath(leftEye, color = KuroColors.Background, style = stroke)
-    drawPath(rightEye, color = KuroColors.Background, style = stroke)
+    drawPath(leftEye, color = eyeColor, style = stroke)
+    drawPath(rightEye, color = eyeColor, style = stroke)
 
-    drawRosyCheeks(w, h)
-    drawNoseAndMouth(w, h)
+    drawRosyCheeks(w, h, colors)
+    drawNoseAndMouth(w, h, colors)
 
     // Tiny happy cat 'w' smile below nose
     val smile = Path().apply {
@@ -418,53 +488,65 @@ private fun DrawScope.drawBottleFinishedFace(w: Float, h: Float) {
     }
     drawPath(
         path = smile,
-        color = KuroColors.Background,
+        color = eyeColor,
         style = Stroke(width = w * 0.022f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
 }
 
-private fun DrawScope.drawDreamingFace(w: Float, h: Float, isBlinking: Boolean) {
+private fun DrawScope.drawDreamingFace(
+    w: Float,
+    h: Float,
+    isBlinking: Boolean,
+    colors: KuroColorPalette
+) {
     if (isBlinking) {
-        drawClosedBlinkEyes(w, h)
+        drawClosedBlinkEyes(w, h, colors)
     } else {
+        val eyeColor = colors.kuroSheetMask
         // Wide starry eyes gazing slightly upward
         drawCircle(
-            color = KuroColors.Background,
+            color = eyeColor,
             radius = w * 0.052f,
             center = Offset(w * 0.39f, h * 0.53f)
         )
         drawCircle(
-            color = KuroColors.Background,
+            color = eyeColor,
             radius = w * 0.052f,
             center = Offset(w * 0.61f, h * 0.53f)
         )
         drawCircle(
-            color = KuroColors.KuroBlack,
+            color = colors.kuroBlack,
             radius = w * 0.026f,
             center = Offset(w * 0.40f, h * 0.518f)
         )
         drawCircle(
-            color = KuroColors.KuroBlack,
+            color = colors.kuroBlack,
             radius = w * 0.026f,
             center = Offset(w * 0.62f, h * 0.518f)
         )
         // Tiny eye highlight dots
         drawCircle(
-            color = KuroColors.Background,
+            color = eyeColor,
             radius = w * 0.011f,
             center = Offset(w * 0.412f, h * 0.508f)
         )
         drawCircle(
-            color = KuroColors.Background,
+            color = eyeColor,
             radius = w * 0.011f,
             center = Offset(w * 0.632f, h * 0.508f)
         )
     }
-    drawRosyCheeks(w, h)
-    drawNoseAndMouth(w, h)
+    drawRosyCheeks(w, h, colors)
+    drawNoseAndMouth(w, h, colors)
 }
 
-private fun DrawScope.drawLoungingTail(w: Float, h: Float, sway: Float) {
+private fun DrawScope.drawLoungingTail(
+    w: Float,
+    h: Float,
+    sway: Float,
+    colors: KuroColorPalette,
+    isDark: Boolean
+) {
     val swayOffset = sway * (w * 0.025f)
     val tail = Path().apply {
         moveTo(w * 0.74f, h * 0.72f)
@@ -474,17 +556,24 @@ private fun DrawScope.drawLoungingTail(w: Float, h: Float, sway: Float) {
             w * 0.82f + swayOffset, h * 0.54f
         )
     }
+    if (isDark) {
+        drawPath(
+            path = tail,
+            color = colors.kuroDarkRim.copy(alpha = 0.72f),
+            style = Stroke(width = w * 0.082f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+    }
     drawPath(
         path = tail,
-        color = KuroColors.KuroBlack,
+        color = colors.kuroBlack,
         style = Stroke(width = w * 0.06f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     )
 }
 
-private fun DrawScope.drawSunAccent(w: Float, h: Float) {
+private fun DrawScope.drawSunAccent(w: Float, h: Float, colors: KuroColorPalette) {
     val center = Offset(w * 0.82f, h * 0.22f)
     val r = w * 0.055f
-    drawCircle(color = KuroColors.RoseAccent, radius = r, center = center)
+    drawCircle(color = colors.roseAccent, radius = r, center = center)
     val rayStroke = w * 0.022f
     val rayOffsets = listOf(
         Offset(0f, -r * 1.8f) to Offset(0f, -r * 2.5f),
@@ -494,7 +583,7 @@ private fun DrawScope.drawSunAccent(w: Float, h: Float) {
     )
     rayOffsets.forEach { (start, end) ->
         drawLine(
-            color = KuroColors.RoseAccent,
+            color = colors.roseAccent,
             start = center + start,
             end = center + end,
             strokeWidth = rayStroke,
@@ -503,48 +592,53 @@ private fun DrawScope.drawSunAccent(w: Float, h: Float) {
     }
 }
 
-private fun DrawScope.drawMoonAccent(w: Float, h: Float) {
+private fun DrawScope.drawMoonAccent(
+    w: Float,
+    h: Float,
+    colors: KuroColorPalette,
+    backdropColor: Color
+) {
     val center = Offset(w * 0.82f, h * 0.22f)
     val radius = w * 0.075f
-    drawCircle(color = KuroColors.RoseAccent, radius = radius, center = center)
+    drawCircle(color = colors.roseAccent, radius = radius, center = center)
     drawCircle(
-        color = KuroColors.BlushContainer,
+        color = backdropColor,
         radius = radius * 0.82f,
         center = Offset(center.x + radius * 0.42f, center.y - radius * 0.18f)
     )
 }
 
-private fun DrawScope.drawAlertBadge(w: Float, h: Float) {
+private fun DrawScope.drawAlertBadge(w: Float, h: Float, colors: KuroColorPalette) {
     val badgeCenter = Offset(w * 0.81f, h * 0.22f)
     drawCircle(
-        color = KuroColors.StatusExpiringBg,
+        color = colors.statusExpiringBg,
         radius = w * 0.11f,
         center = badgeCenter
     )
     drawCircle(
-        color = KuroColors.StatusExpiringText,
+        color = colors.statusExpiringText,
         radius = w * 0.11f,
         center = badgeCenter,
         style = Stroke(width = w * 0.02f)
     )
     drawLine(
-        color = KuroColors.StatusExpiringText,
+        color = colors.statusExpiringText,
         start = Offset(badgeCenter.x, badgeCenter.y - w * 0.052f),
         end = Offset(badgeCenter.x, badgeCenter.y + w * 0.01f),
         strokeWidth = w * 0.028f,
         cap = StrokeCap.Round
     )
     drawCircle(
-        color = KuroColors.StatusExpiringText,
+        color = colors.statusExpiringText,
         radius = w * 0.017f,
         center = Offset(badgeCenter.x, badgeCenter.y + w * 0.048f)
     )
 }
 
-private fun DrawScope.drawCuriousAccent(w: Float, h: Float) {
+private fun DrawScope.drawCuriousAccent(w: Float, h: Float, colors: KuroColorPalette) {
     val center = Offset(w * 0.82f, h * 0.23f)
     drawCircle(
-        color = KuroColors.RoseAccent.copy(alpha = 0.22f),
+        color = colors.roseAccent.copy(alpha = 0.22f),
         radius = w * 0.095f,
         center = center
     )
@@ -563,17 +657,17 @@ private fun DrawScope.drawCuriousAccent(w: Float, h: Float) {
     }
     drawPath(
         path = qArc,
-        color = KuroColors.RoseAccentDark,
+        color = colors.roseAccentDark,
         style = Stroke(width = w * 0.024f, cap = StrokeCap.Round)
     )
     drawCircle(
-        color = KuroColors.RoseAccentDark,
+        color = colors.roseAccentDark,
         radius = w * 0.014f,
         center = Offset(center.x, center.y + w * 0.05f)
     )
 }
 
-private fun DrawScope.drawFinishedSparkleAccent(w: Float, h: Float) {
+private fun DrawScope.drawFinishedSparkleAccent(w: Float, h: Float, colors: KuroColorPalette) {
     val center = Offset(w * 0.82f, h * 0.22f)
     val r = w * 0.09f
     // Minimalist 4-point sparkle star in rose accent
@@ -585,31 +679,31 @@ private fun DrawScope.drawFinishedSparkleAccent(w: Float, h: Float) {
         quadraticTo(center.x, center.y, center.x, center.y - r)
         close()
     }
-    drawPath(star, color = KuroColors.RoseAccent)
+    drawPath(star, color = colors.roseAccent)
 
     // Tiny companion sparkle dot
     drawCircle(
-        color = KuroColors.RoseAccentDark,
+        color = colors.roseAccentDark,
         radius = w * 0.02f,
         center = Offset(w * 0.72f, h * 0.14f)
     )
 }
 
-private fun DrawScope.drawDreamingHeartAccent(w: Float, h: Float) {
+private fun DrawScope.drawDreamingHeartAccent(w: Float, h: Float, colors: KuroColorPalette) {
     val center = Offset(w * 0.82f, h * 0.22f)
     // Thought bubble dots leading to a soft blush bubble with a minimalist rose heart
     drawCircle(
-        color = KuroColors.BlushContainerStrong,
+        color = colors.blushContainerStrong,
         radius = w * 0.02f,
         center = Offset(w * 0.72f, h * 0.32f)
     )
     drawCircle(
-        color = KuroColors.Surface,
+        color = colors.surface,
         radius = w * 0.105f,
         center = center
     )
     drawCircle(
-        color = KuroColors.Border,
+        color = colors.border,
         radius = w * 0.105f,
         center = center,
         style = Stroke(width = w * 0.016f)
@@ -629,5 +723,5 @@ private fun DrawScope.drawDreamingHeartAccent(w: Float, h: Float) {
         )
         close()
     }
-    drawPath(heart, color = KuroColors.RoseAccent)
+    drawPath(heart, color = colors.roseAccent)
 }

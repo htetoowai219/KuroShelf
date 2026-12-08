@@ -15,11 +15,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,25 +37,141 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kuroshelf.app.domain.model.MascotState
 import com.kuroshelf.app.domain.model.ProductCategory
 import com.kuroshelf.app.domain.model.ProductStatus
+import com.kuroshelf.app.ui.theme.JetBrainsMonoFamily
 import com.kuroshelf.app.ui.theme.KuroColors
 
 val PRESET_PAO_MONTHS = listOf(3, 6, 12, 24)
+val KuroSheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+
+@Composable
+fun KuroSheetDragHandle(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 40.dp, height = 4.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(KuroColors.OutlineVariant)
+        )
+    }
+}
+
+@Composable
+fun KuroModalSheetHeader(
+    title: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    eyebrow: String? = null
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        ) {
+            if (!eyebrow.isNullOrBlank()) {
+                Text(
+                    text = eyebrow.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = KuroColors.Primary,
+                    letterSpacing = 0.8.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = KuroColors.TextPrimary
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(KuroColors.SurfaceContainerHigh)
+                .border(1.dp, KuroColors.OutlineVariant, CircleShape)
+                .clickable(onClick = onDismiss),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = "Close",
+                tint = KuroColors.TextSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun KuroCircleIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showBadgeDot: Boolean = false,
+    containerColor: Color = KuroColors.SurfaceContainerLowest,
+    tint: Color = KuroColors.TextSecondary
+) {
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(containerColor)
+                .border(1.dp, KuroColors.OutlineVariant, CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+        if (showBadgeDot) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(1.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(KuroColors.Primary)
+                    .border(1.5.dp, KuroColors.Surface, CircleShape)
+            )
+        }
+    }
+}
 
 @Composable
 fun KuroFlatCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = KuroColors.Surface,
-    borderColor: Color = KuroColors.Border,
+    containerColor: Color = KuroColors.SurfaceContainerLowest,
+    borderColor: Color = KuroColors.OutlineVariant,
+    cornerRadius: Dp = 12.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(cornerRadius)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -70,12 +191,13 @@ fun KuroChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    useMonoFont: Boolean = false
 ) {
     val shape = RoundedCornerShape(999.dp)
-    val bgColor = if (selected) KuroColors.BlushContainer else KuroColors.Surface
-    val borderColor = if (selected) KuroColors.RoseAccent else KuroColors.Border
-    val textColor = if (selected) KuroColors.RoseAccentDark else KuroColors.TextSecondary
+    val bgColor = if (selected) KuroColors.Primary else KuroColors.SurfaceContainerLowest
+    val borderColor = if (selected) KuroColors.Primary else KuroColors.OutlineVariant
+    val textColor = if (selected) KuroColors.OnPrimary else KuroColors.TextSecondary
 
     Box(
         modifier = modifier
@@ -88,7 +210,14 @@ fun KuroChip(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = if (useMonoFont) {
+                MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = JetBrainsMonoFamily,
+                    fontFeatureSettings = "tnum"
+                )
+            } else {
+                MaterialTheme.typography.labelLarge
+            },
             color = textColor
         )
     }
@@ -99,7 +228,8 @@ fun KuroPillBadge(
     text: String,
     backgroundColor: Color,
     textColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    useMonoFont: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -110,7 +240,11 @@ fun KuroPillBadge(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = if (useMonoFont) {
+                MaterialTheme.typography.labelSmall
+            } else {
+                MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+            },
             color = textColor
         )
     }
@@ -129,7 +263,13 @@ fun ProductStatusBadge(
         ProductStatus.UNOPENED -> KuroColors.StatusUnopenedBg to KuroColors.StatusUnopenedText
         ProductStatus.FINISHED -> KuroColors.StatusFinishedBg to KuroColors.StatusFinishedText
     }
-    KuroPillBadge(text = label, backgroundColor = bg, textColor = fg, modifier = modifier)
+    KuroPillBadge(
+        text = label,
+        backgroundColor = bg,
+        textColor = fg,
+        modifier = modifier,
+        useMonoFont = true
+    )
 }
 
 @Composable
@@ -182,7 +322,8 @@ fun PaoQuickSelectSection(
                 KuroChip(
                     label = "${months}M",
                     selected = !isCustomMode && selectedPreset == months,
-                    onClick = { onSelectPreset(months) }
+                    onClick = { onSelectPreset(months) },
+                    useMonoFont = true
                 )
             }
             KuroChip(
@@ -209,6 +350,7 @@ fun PaoQuickSelectSection(
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 colors = kuroTextFieldColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -226,7 +368,8 @@ fun KuroEmptyState(
 ) {
     KuroFlatCard(
         modifier = modifier.padding(vertical = 12.dp),
-        containerColor = KuroColors.Surface
+        containerColor = KuroColors.SurfaceContainerLow,
+        borderColor = KuroColors.OutlineVariant
     ) {
         Column(
             modifier = Modifier
@@ -238,13 +381,15 @@ fun KuroEmptyState(
             Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
+                color = KuroColors.TextPrimary,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
+                color = KuroColors.TextSecondary,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(18.dp))
@@ -267,17 +412,17 @@ fun KuroPrimaryButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        shape = RoundedCornerShape(999.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 13.dp),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp,
             disabledElevation = 0.dp
         ),
         colors = ButtonDefaults.buttonColors(
-            containerColor = KuroColors.RoseAccent,
-            contentColor = KuroColors.OnRoseAccent,
-            disabledContainerColor = KuroColors.Border,
+            containerColor = KuroColors.Primary,
+            contentColor = KuroColors.OnPrimary,
+            disabledContainerColor = KuroColors.SurfaceContainerHighest,
             disabledContentColor = KuroColors.TextMuted
         )
     ) {
@@ -300,11 +445,11 @@ fun KuroSecondaryButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, KuroColors.Border),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(1.dp, KuroColors.OutlineVariant),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = KuroColors.Surface,
+            containerColor = KuroColors.SurfaceContainerLowest,
             contentColor = KuroColors.TextPrimary
         )
     ) {
@@ -322,11 +467,15 @@ fun kuroTextFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedTextColor = KuroColors.TextPrimary,
     focusedPlaceholderColor = KuroColors.TextMuted,
     unfocusedPlaceholderColor = KuroColors.TextMuted,
-    focusedBorderColor = KuroColors.RoseAccent,
-    unfocusedBorderColor = KuroColors.Border,
-    focusedLabelColor = KuroColors.RoseAccentDark,
+    focusedBorderColor = KuroColors.Primary,
+    unfocusedBorderColor = KuroColors.OutlineVariant,
+    errorBorderColor = KuroColors.StatusExpiredText,
+    focusedLabelColor = KuroColors.Primary,
     unfocusedLabelColor = KuroColors.TextSecondary,
-    cursorColor = KuroColors.RoseAccent,
-    focusedContainerColor = KuroColors.Surface,
-    unfocusedContainerColor = KuroColors.Surface
+    errorLabelColor = KuroColors.StatusExpiredText,
+    cursorColor = KuroColors.Primary,
+    errorCursorColor = KuroColors.StatusExpiredText,
+    focusedContainerColor = KuroColors.SurfaceContainerLowest,
+    unfocusedContainerColor = KuroColors.SurfaceContainerLowest,
+    errorContainerColor = KuroColors.SurfaceContainerLowest
 )

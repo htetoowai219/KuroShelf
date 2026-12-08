@@ -19,11 +19,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
@@ -53,7 +58,10 @@ import com.kuroshelf.app.domain.ReminderTimeCalculator
 import com.kuroshelf.app.domain.model.RoutinePeriod
 import com.kuroshelf.app.notifications.KuroNotificationHelper
 import com.kuroshelf.app.ui.components.KuroFlatCard
+import com.kuroshelf.app.ui.components.KuroModalSheetHeader
 import com.kuroshelf.app.ui.components.KuroSecondaryButton
+import com.kuroshelf.app.ui.components.KuroSheetDragHandle
+import com.kuroshelf.app.ui.components.KuroSheetShape
 import com.kuroshelf.app.ui.theme.KuroColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,7 +134,9 @@ fun RemindersSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = KuroColors.Background
+        shape = KuroSheetShape,
+        containerColor = KuroColors.Surface,
+        dragHandle = { KuroSheetDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -137,19 +147,24 @@ fun RemindersSheet(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Offline Reminders",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = "Local nudges scheduled on your device — no internet needed.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+            KuroModalSheetHeader(
+                eyebrow = "Notifications",
+                title = "Offline Reminders",
+                onDismiss = onDismiss
+            )
+
+            Text(
+                text = "Local nudges scheduled on your device — no internet needed.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = KuroColors.TextSecondary
+            )
 
             if (permissionDeniedBanner && !notificationsAllowed) {
-                KuroFlatCard(containerColor = KuroColors.BlushContainer) {
+                KuroFlatCard(
+                    containerColor = KuroColors.SurfaceContainerLow,
+                    borderColor = KuroColors.Primary.copy(alpha = 0.35f),
+                    cornerRadius = 12.dp
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -230,7 +245,11 @@ private fun ReminderRowCard(
     timeLabel: String?,
     onTimeClick: (() -> Unit)?
 ) {
-    KuroFlatCard(containerColor = KuroColors.Surface) {
+    KuroFlatCard(
+        containerColor = KuroColors.SurfaceContainerLowest,
+        borderColor = if (checked) KuroColors.Primary.copy(alpha = 0.35f) else KuroColors.OutlineVariant,
+        cornerRadius = 12.dp
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -242,42 +261,56 @@ private fun ReminderRowCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 10.dp)
+                ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        color = KuroColors.TextPrimary
                     )
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KuroColors.TextSecondary
                     )
                 }
                 Switch(
                     checked = checked,
                     onCheckedChange = onCheckedChange,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = KuroColors.OnRoseAccent,
-                        checkedTrackColor = KuroColors.RoseAccent,
+                        checkedThumbColor = KuroColors.OnPrimary,
+                        checkedTrackColor = KuroColors.Primary,
                         uncheckedThumbColor = KuroColors.TextSecondary,
-                        uncheckedTrackColor = KuroColors.BlushContainer,
-                        uncheckedBorderColor = KuroColors.Border
+                        uncheckedTrackColor = KuroColors.SurfaceContainerHigh,
+                        uncheckedBorderColor = KuroColors.OutlineVariant
                     )
                 )
             }
 
             if (timeLabel != null && onTimeClick != null) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(KuroColors.BlushContainer)
-                        .border(1.dp, KuroColors.Border, RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(KuroColors.SurfaceContainerLow)
+                        .border(1.dp, KuroColors.OutlineVariant, RoundedCornerShape(999.dp))
                         .clickable(onClick = onTimeClick)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        tint = KuroColors.Primary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Time: $timeLabel",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = KuroColors.RoseAccentDark
+                        text = timeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = KuroColors.Primary
                     )
                 }
             }
@@ -302,11 +335,11 @@ private fun KuroTimePickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KuroColors.Background,
+        containerColor = KuroColors.Surface,
         title = {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 color = KuroColors.TextPrimary
             )
         },
@@ -314,19 +347,19 @@ private fun KuroTimePickerDialog(
             TimePicker(
                 state = pickerState,
                 colors = TimePickerDefaults.colors(
-                    clockDialColor = KuroColors.Surface,
-                    clockDialSelectedContentColor = KuroColors.OnRoseAccent,
+                    clockDialColor = KuroColors.SurfaceContainerLow,
+                    clockDialSelectedContentColor = KuroColors.OnPrimary,
                     clockDialUnselectedContentColor = KuroColors.TextPrimary,
-                    selectorColor = KuroColors.RoseAccent,
-                    containerColor = KuroColors.Background,
-                    periodSelectorBorderColor = KuroColors.Border,
-                    periodSelectorSelectedContainerColor = KuroColors.RoseAccent,
-                    periodSelectorSelectedContentColor = KuroColors.OnRoseAccent,
-                    periodSelectorUnselectedContainerColor = KuroColors.Surface,
+                    selectorColor = KuroColors.Primary,
+                    containerColor = KuroColors.Surface,
+                    periodSelectorBorderColor = KuroColors.OutlineVariant,
+                    periodSelectorSelectedContainerColor = KuroColors.Primary,
+                    periodSelectorSelectedContentColor = KuroColors.OnPrimary,
+                    periodSelectorUnselectedContainerColor = KuroColors.SurfaceContainerLowest,
                     periodSelectorUnselectedContentColor = KuroColors.TextSecondary,
-                    timeSelectorSelectedContainerColor = KuroColors.BlushContainer,
-                    timeSelectorSelectedContentColor = KuroColors.RoseAccentDark,
-                    timeSelectorUnselectedContainerColor = KuroColors.Surface,
+                    timeSelectorSelectedContainerColor = KuroColors.SurfaceContainer,
+                    timeSelectorSelectedContentColor = KuroColors.Primary,
+                    timeSelectorUnselectedContainerColor = KuroColors.SurfaceContainerHigh,
                     timeSelectorUnselectedContentColor = KuroColors.TextPrimary
                 )
             )
@@ -335,7 +368,7 @@ private fun KuroTimePickerDialog(
             TextButton(onClick = { onConfirm(pickerState.hour, pickerState.minute) }) {
                 Text(
                     text = "Save",
-                    color = KuroColors.RoseAccentDark,
+                    color = KuroColors.Primary,
                     style = MaterialTheme.typography.labelLarge
                 )
             }

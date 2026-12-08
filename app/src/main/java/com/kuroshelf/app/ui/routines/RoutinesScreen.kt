@@ -1,5 +1,7 @@
 package com.kuroshelf.app.ui.routines
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +23,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DarkMode
@@ -30,8 +35,11 @@ import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.SaveAlt
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,8 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -60,6 +71,7 @@ import com.kuroshelf.app.ui.appearance.AppearanceSheet
 import com.kuroshelf.app.ui.backup.BackupSheet
 import com.kuroshelf.app.ui.backup.BackupViewModel
 import com.kuroshelf.app.ui.components.KuroChip
+import com.kuroshelf.app.ui.components.KuroCircleIconButton
 import com.kuroshelf.app.ui.components.KuroEmptyState
 import com.kuroshelf.app.ui.components.KuroFlatCard
 import com.kuroshelf.app.ui.components.KuroMascot
@@ -107,8 +119,9 @@ fun RoutinesScreen(
                     editingStep = null
                     showSheet = true
                 },
-                containerColor = KuroColors.RoseAccent,
-                contentColor = KuroColors.OnRoseAccent,
+                shape = CircleShape,
+                containerColor = KuroColors.Primary,
+                contentColor = KuroColors.OnPrimary,
                 elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
             ) {
                 Icon(imageVector = Icons.Rounded.Add, contentDescription = "Add routine step")
@@ -119,89 +132,109 @@ fun RoutinesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(14.dp))
-
-            HomeMascotHeader(
+            RoutinesStickyTopBar(
                 mascotState = uiState.mascotState,
-                expiringOrExpiredCount = uiState.expiringOrExpiredCount,
-                hasActiveReminders = reminderSettings.hasAnyEnabled,
                 themeMode = themeMode,
+                hasActiveReminders = reminderSettings.hasAnyEnabled,
                 onOpenAppearance = { showAppearanceSheet = true },
-                onOpenReminders = { showRemindersSheet = true },
                 onOpenBackup = { showBackupSheet = true },
-                onNavigateToShelf = onNavigateToShelf
+                onOpenReminders = { showRemindersSheet = true }
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PeriodSegmentedToggle(
-                        selected = uiState.selectedPeriod,
-                        onSelect = viewModel::selectPeriod
-                    )
-                    KuroChip(
-                        label = if (uiState.showAllDays) "All days" else "Today",
-                        selected = uiState.showAllDays,
-                        onClick = { viewModel.setShowAllDays(!uiState.showAllDays) }
+                item(key = "hero_card") {
+                    RoutineHeroProgressCard(
+                        mascotState = uiState.mascotState,
+                        selectedPeriod = uiState.selectedPeriod,
+                        completedCount = uiState.completedCount,
+                        totalCount = uiState.totalCount,
+                        expiringOrExpiredCount = uiState.expiringOrExpiredCount,
+                        onNavigateToShelf = onNavigateToShelf
                     )
                 }
 
-                KuroPillBadge(
-                    text = "${uiState.completedCount} / ${uiState.totalCount} done",
-                    backgroundColor = if (uiState.totalCount > 0 && uiState.completedCount == uiState.totalCount) {
-                        KuroColors.StatusActiveBg
-                    } else {
-                        KuroColors.BlushContainer
-                    },
-                    textColor = if (uiState.totalCount > 0 && uiState.completedCount == uiState.totalCount) {
-                        KuroColors.StatusActiveText
-                    } else {
-                        KuroColors.RoseAccentDark
+                item(key = "period_controls") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RoutinePeriodPillToggle(
+                            selectedPeriod = uiState.selectedPeriod,
+                            onSelectPeriod = viewModel::selectPeriod,
+                            modifier = Modifier.weight(1f)
+                        )
+                        KuroChip(
+                            label = if (uiState.showAllDays) "All days" else "Today",
+                            selected = uiState.showAllDays,
+                            onClick = { viewModel.setShowAllDays(!uiState.showAllDays) }
+                        )
                     }
-                )
-            }
+                }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (uiState.steps.isEmpty()) {
-                val periodLabel = uiState.selectedPeriod.displayName
-                val hasOffDaySteps = !uiState.showAllDays && uiState.allPeriodStepsCount > 0
-                KuroEmptyState(
-                    title = if (hasOffDaySteps) {
-                        "No $periodLabel steps scheduled today"
+                item(key = "steps_header") {
+                    val periodStepsTitle = if (uiState.selectedPeriod == RoutinePeriod.AM) {
+                        "Morning Steps"
                     } else {
-                        "No $periodLabel routine steps yet"
-                    },
-                    subtitle = if (hasOffDaySteps) {
-                        "${uiState.allPeriodStepsCount} $periodLabel step${if (uiState.allPeriodStepsCount == 1) " is" else "s are"} scheduled for other days of the week."
-                    } else {
-                        "Build your daily $periodLabel checklist with standalone steps or bottles from your Shelf."
-                    },
-                    ctaLabel = if (hasOffDaySteps) "Show all days" else "Add your first $periodLabel step",
-                    onCtaClick = {
-                        if (hasOffDaySteps) {
-                            viewModel.setShowAllDays(true)
-                        } else {
-                            editingStep = null
-                            showSheet = true
-                        }
+                        "Evening Steps"
                     }
-                )
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = periodStepsTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = KuroColors.TextPrimary
+                        )
+                        val countLabel = if (uiState.steps.size == 1) "1 step" else "${uiState.steps.size} steps"
+                        KuroPillBadge(
+                            text = countLabel,
+                            backgroundColor = KuroColors.SurfaceContainerHigh,
+                            textColor = KuroColors.TextSecondary,
+                            useMonoFont = true
+                        )
+                    }
+                }
+
+                if (uiState.steps.isEmpty()) {
+                    item(key = "empty_steps") {
+                        val periodLabel = if (uiState.selectedPeriod == RoutinePeriod.AM) "morning" else "evening"
+                        val hasOffDaySteps = !uiState.showAllDays && uiState.allPeriodStepsCount > 0
+                        KuroEmptyState(
+                            mascotState = MascotState.EMPTY_CURIOUS,
+                            title = if (hasOffDaySteps) {
+                                "No $periodLabel steps today"
+                            } else {
+                                "No $periodLabel steps yet"
+                            },
+                            subtitle = if (hasOffDaySteps) {
+                                "You have ${uiState.allPeriodStepsCount} scheduled step(s) for other weekdays."
+                            } else {
+                                "Add cleanser, serum, sunscreen, or actives — and optionally link bottles from your shelf."
+                            },
+                            ctaLabel = if (hasOffDaySteps) "Show all days" else "Add your first $periodLabel step",
+                            onCtaClick = {
+                                if (hasOffDaySteps) {
+                                    viewModel.setShowAllDays(true)
+                                } else {
+                                    editingStep = null
+                                    showSheet = true
+                                }
+                            }
+                        )
+                    }
+                } else {
                     itemsIndexed(uiState.steps, key = { _, item -> item.entity.id }) { index, item ->
                         RoutineStepCard(
                             item = item,
@@ -263,125 +296,235 @@ fun RoutinesScreen(
 }
 
 @Composable
-private fun HomeMascotHeader(
+private fun RoutinesStickyTopBar(
     mascotState: MascotState,
-    expiringOrExpiredCount: Int,
-    hasActiveReminders: Boolean,
     themeMode: ThemeMode,
+    hasActiveReminders: Boolean,
     onOpenAppearance: () -> Unit,
-    onOpenReminders: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenReminders: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(KuroColors.Surface)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                KuroMascot(
+                    state = mascotState,
+                    size = 36.dp,
+                    showBorder = true
+                )
+                Text(
+                    text = "KuroShelf",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = KuroColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                KuroCircleIconButton(
+                    icon = when (themeMode) {
+                        ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+                        ThemeMode.LIGHT -> Icons.Rounded.LightMode
+                        ThemeMode.DARK -> Icons.Rounded.DarkMode
+                    },
+                    contentDescription = "Appearance",
+                    onClick = onOpenAppearance
+                )
+                KuroCircleIconButton(
+                    icon = Icons.Rounded.SaveAlt,
+                    contentDescription = "JSON backup",
+                    onClick = onOpenBackup
+                )
+                KuroCircleIconButton(
+                    icon = if (hasActiveReminders) Icons.Rounded.Notifications else Icons.Rounded.NotificationsNone,
+                    contentDescription = "Reminders",
+                    onClick = onOpenReminders,
+                    showBadgeDot = hasActiveReminders,
+                    tint = if (hasActiveReminders) KuroColors.Primary else KuroColors.TextSecondary
+                )
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = KuroColors.OutlineVariant)
+    }
+}
+
+@Composable
+private fun RoutineHeroProgressCard(
+    mascotState: MascotState,
+    selectedPeriod: RoutinePeriod,
+    completedCount: Int,
+    totalCount: Int,
+    expiringOrExpiredCount: Int,
     onNavigateToShelf: () -> Unit
 ) {
     val (headline, subtitle) = when (mascotState) {
-        MascotState.AM_COMPLETE -> "Morning routine done" to "Kuro approves — you are ready for the day."
-        MascotState.PM_SHEET_MASK -> "Evening routine done" to "Sheet mask on. Time to wind down."
-        MascotState.EXPIRY_ALERT -> "KuroShelf" to "A bottle on your shelf needs a quick PAO check."
+        MascotState.AM_COMPLETE -> "Morning Complete" to "Kuro approves — you are ready for the day."
+        MascotState.PM_SHEET_MASK -> "Evening Complete" to "Sheet mask on. Time to wind down."
+        MascotState.EXPIRY_ALERT -> {
+            val periodHeadline = if (selectedPeriod == RoutinePeriod.AM) "Morning Glow" else "Evening Wind-Down"
+            periodHeadline to "Kuro spotted a bottle on your shelf needing a PAO check."
+        }
         MascotState.IDLE_LOUNGE,
         MascotState.EMPTY_CURIOUS,
         MascotState.BOTTLE_FINISHED,
-        MascotState.WISHLIST_DREAMING -> "KuroShelf" to null
+        MascotState.WISHLIST_DREAMING -> {
+            val periodHeadline = if (selectedPeriod == RoutinePeriod.AM) "Morning Glow" else "Evening Wind-Down"
+            val helper = if (totalCount == 0) {
+                "Build a gentle, repeatable ritual step by step."
+            } else {
+                "Take a mindful moment for your skin."
+            }
+            periodHeadline to helper
+        }
     }
 
-    KuroFlatCard(containerColor = KuroColors.Surface) {
+    val targetProgress = if (totalCount == 0) 0f else (completedCount.toFloat() / totalCount).coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(durationMillis = 300),
+        label = "routineProgress"
+    )
+
+    KuroFlatCard(
+        containerColor = KuroColors.SurfaceContainerLow,
+        borderColor = KuroColors.OutlineVariant,
+        cornerRadius = 12.dp
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                KuroMascot(state = mascotState, size = 68.dp)
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "DAILY RITUAL",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = KuroColors.Primary,
+                        letterSpacing = 0.9.sp
+                    )
                     Text(
                         text = headline,
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.displayMedium,
+                        color = KuroColors.TextPrimary
                     )
-                    if (subtitle != null) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KuroColors.TextSecondary
+                    )
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onOpenAppearance,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = when (themeMode) {
-                                ThemeMode.DARK -> Icons.Rounded.DarkMode
-                                ThemeMode.LIGHT -> Icons.Rounded.LightMode
-                                ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
-                            },
-                            contentDescription = "Appearance",
-                            tint = KuroColors.TextSecondary,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                    IconButton(
-                        onClick = onOpenBackup,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SaveAlt,
-                            contentDescription = "Backup and restore",
-                            tint = KuroColors.TextSecondary,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                    Box {
-                        IconButton(
-                            onClick = onOpenReminders,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (hasActiveReminders) {
-                                    Icons.Rounded.Notifications
-                                } else {
-                                    Icons.Rounded.NotificationsNone
-                                },
-                                contentDescription = "Reminders",
-                                tint = if (hasActiveReminders) {
-                                    KuroColors.RoseAccentDark
-                                } else {
-                                    KuroColors.TextSecondary
-                                },
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                        if (hasActiveReminders) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 6.dp, end = 6.dp)
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(KuroColors.RoseAccent)
-                            )
-                        }
-                    }
-                }
+
+                KuroMascot(
+                    state = mascotState,
+                    size = 68.dp
+                )
             }
 
             if (expiringOrExpiredCount > 0) {
-                Box(
+                Row(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
                         .background(KuroColors.StatusExpiringBg)
+                        .border(
+                            1.dp,
+                            KuroColors.StatusExpiringText.copy(alpha = 0.25f),
+                            RoundedCornerShape(10.dp)
+                        )
                         .clickable(onClick = onNavigateToShelf)
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            tint = KuroColors.StatusExpiringText,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        val countWord = if (expiringOrExpiredCount == 1) "bottle" else "bottles"
+                        Text(
+                            text = "$expiringOrExpiredCount shelf $countWord expiring or expired — review PAO",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = KuroColors.StatusExpiringText
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = "Open Shelf",
+                        tint = KuroColors.StatusExpiringText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "$expiringOrExpiredCount shelf bottle${if (expiringOrExpiredCount == 1) "" else "s"} expiring soon or expired · View Shelf",
+                        text = "Checklist progress",
                         style = MaterialTheme.typography.labelMedium,
-                        color = KuroColors.StatusExpiringText
+                        color = KuroColors.TextSecondary
+                    )
+                    Text(
+                        text = "$completedCount / $totalCount done",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                        color = KuroColors.Primary
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(KuroColors.SurfaceContainerHighest)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(animatedProgress)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(KuroColors.Primary)
                     )
                 }
             }
@@ -390,32 +533,42 @@ private fun HomeMascotHeader(
 }
 
 @Composable
-private fun PeriodSegmentedToggle(
-    selected: RoutinePeriod,
-    onSelect: (RoutinePeriod) -> Unit
+private fun RoutinePeriodPillToggle(
+    selectedPeriod: RoutinePeriod,
+    onSelectPeriod: (RoutinePeriod) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(KuroColors.Surface)
-            .border(1.dp, KuroColors.Border, RoundedCornerShape(999.dp))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .background(KuroColors.SurfaceContainerHigh)
+            .border(1.dp, KuroColors.OutlineVariant, RoundedCornerShape(999.dp))
+            .padding(4.dp)
     ) {
         RoutinePeriod.entries.forEach { period ->
-            val isSelected = selected == period
-            Box(
+            val isSelected = period == selectedPeriod
+            val icon = if (period == RoutinePeriod.AM) Icons.Rounded.WbSunny else Icons.Rounded.Bedtime
+            Row(
                 modifier = Modifier
+                    .weight(1f)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (isSelected) KuroColors.RoseAccent else KuroColors.Surface)
-                    .clickable { onSelect(period) }
-                    .padding(horizontal = 18.dp, vertical = 7.dp),
-                contentAlignment = Alignment.Center
+                    .background(if (isSelected) KuroColors.Primary else KuroColors.SurfaceContainerHigh)
+                    .clickable { onSelectPeriod(period) }
+                    .padding(vertical = 9.dp, horizontal = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (isSelected) KuroColors.OnPrimary else KuroColors.TextSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = period.displayName,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) KuroColors.OnRoseAccent else KuroColors.TextSecondary
+                    color = if (isSelected) KuroColors.OnPrimary else KuroColors.TextSecondary
                 )
             }
         }
@@ -432,18 +585,24 @@ private fun RoutineStepCard(
     onMoveDown: () -> Unit,
     onClick: () -> Unit
 ) {
+    val entity = item.entity
     val scheduledToday = item.isScheduledToday
     val checked = scheduledToday && item.isCheckedToday
-    val entity = item.entity
 
-    val cardColor = when {
-        !scheduledToday -> KuroColors.Background
-        checked -> KuroColors.BlushContainer.copy(alpha = 0.45f)
-        else -> KuroColors.Surface
+    val containerColor = when {
+        !scheduledToday -> KuroColors.SurfaceContainerHigh
+        checked -> KuroColors.SurfaceContainerLow
+        else -> KuroColors.SurfaceContainerLowest
+    }
+    val borderColor = when {
+        checked -> KuroColors.Primary.copy(alpha = 0.35f)
+        else -> KuroColors.OutlineVariant
     }
 
     KuroFlatCard(
-        containerColor = cardColor,
+        containerColor = containerColor,
+        borderColor = borderColor,
+        cornerRadius = 12.dp,
         onClick = onClick
     ) {
         Row(
@@ -454,33 +613,33 @@ private fun RoutineStepCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(26.dp)
                     .clip(CircleShape)
                     .background(
                         when {
-                            !scheduledToday -> KuroColors.StatusFinishedBg
-                            checked -> KuroColors.RoseAccent
-                            else -> KuroColors.Surface
+                            !scheduledToday -> KuroColors.SurfaceContainerHighest
+                            checked -> KuroColors.Primary
+                            else -> KuroColors.SurfaceContainerLowest
                         }
                     )
                     .border(
                         width = 1.5.dp,
                         color = when {
-                            !scheduledToday -> KuroColors.Border
-                            checked -> KuroColors.RoseAccent
-                            else -> KuroColors.Border
+                            !scheduledToday -> KuroColors.OutlineVariant
+                            checked -> KuroColors.Primary
+                            else -> KuroColors.Outline
                         },
                         shape = CircleShape
                     )
-                    .then(if (scheduledToday) Modifier.clickable(onClick = onToggle) else Modifier),
+                    .clickable(enabled = scheduledToday, onClick = onToggle),
                 contentAlignment = Alignment.Center
             ) {
                 if (checked) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = "Completed",
-                        tint = KuroColors.OnRoseAccent,
-                        modifier = Modifier.size(16.dp)
+                        tint = KuroColors.OnPrimary,
+                        modifier = Modifier.size(15.dp)
                     )
                 }
             }
@@ -497,10 +656,11 @@ private fun RoutineStepCard(
                         textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None
                     ),
                     color = when {
-                        !scheduledToday -> KuroColors.TextMuted
-                        checked -> KuroColors.TextSecondary
+                        !scheduledToday || checked -> KuroColors.TextSecondary
                         else -> KuroColors.TextPrimary
-                    }
+                    },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 if (item.linkedProductName != null) {
@@ -510,8 +670,10 @@ private fun RoutineStepCard(
                     ).joinToString(" · ")
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (scheduledToday) KuroColors.RoseAccentDark else KuroColors.TextMuted
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (scheduledToday) KuroColors.Secondary else KuroColors.TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 } else if (entity.needsRelink) {
                     KuroPillBadge(
@@ -529,8 +691,9 @@ private fun RoutineStepCard(
                         if (item.scheduleLabel != null) {
                             KuroPillBadge(
                                 text = item.scheduleLabel,
-                                backgroundColor = KuroColors.BlushContainer,
-                                textColor = KuroColors.RoseAccentDark
+                                backgroundColor = KuroColors.SurfaceContainer,
+                                textColor = KuroColors.Secondary,
+                                useMonoFont = true
                             )
                         }
                         if (!scheduledToday) {
@@ -548,23 +711,23 @@ private fun RoutineStepCard(
                 IconButton(
                     onClick = onMoveUp,
                     enabled = canMoveUp,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowUp,
                         contentDescription = "Move step up",
-                        tint = if (canMoveUp) KuroColors.TextSecondary else KuroColors.Border
+                        tint = if (canMoveUp) KuroColors.TextSecondary else KuroColors.OutlineVariant
                     )
                 }
                 IconButton(
                     onClick = onMoveDown,
                     enabled = canMoveDown,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Move step down",
-                        tint = if (canMoveDown) KuroColors.TextSecondary else KuroColors.Border
+                        tint = if (canMoveDown) KuroColors.TextSecondary else KuroColors.OutlineVariant
                     )
                 }
             }

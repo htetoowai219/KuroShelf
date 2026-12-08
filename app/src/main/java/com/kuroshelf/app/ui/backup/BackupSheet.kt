@@ -3,6 +3,7 @@ package com.kuroshelf.app.ui.backup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,11 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuroshelf.app.ui.components.KuroFlatCard
+import com.kuroshelf.app.ui.components.KuroModalSheetHeader
 import com.kuroshelf.app.ui.components.KuroPrimaryButton
 import com.kuroshelf.app.ui.components.KuroSecondaryButton
+import com.kuroshelf.app.ui.components.KuroSheetDragHandle
+import com.kuroshelf.app.ui.components.KuroSheetShape
 import com.kuroshelf.app.ui.theme.KuroColors
 import java.time.LocalDate
 
@@ -70,7 +75,9 @@ fun BackupSheet(
             onDismiss()
         },
         sheetState = sheetState,
-        containerColor = KuroColors.Background
+        shape = KuroSheetShape,
+        containerColor = KuroColors.Surface,
+        dragHandle = { KuroSheetDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -81,18 +88,26 @@ fun BackupSheet(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Backup & Restore",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = "Save or restore your entire KuroShelf as a local JSON file. Everything stays offline on your device.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+            KuroModalSheetHeader(
+                eyebrow = "Local Data",
+                title = "Backup & Restore",
+                onDismiss = {
+                    viewModel.clearMessages()
+                    onDismiss()
+                }
+            )
 
-            KuroFlatCard(containerColor = KuroColors.BlushContainer) {
+            Text(
+                text = "Save or restore your entire KuroShelf as a local JSON file. Everything stays offline on your device.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = KuroColors.TextSecondary
+            )
+
+            KuroFlatCard(
+                containerColor = KuroColors.SurfaceContainerLow,
+                borderColor = KuroColors.OutlineVariant,
+                cornerRadius = 12.dp
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -103,12 +118,15 @@ fun BackupSheet(
                     Text(
                         text = "On this device",
                         style = MaterialTheme.typography.labelLarge,
-                        color = KuroColors.RoseAccentDark
+                        color = KuroColors.Primary,
+                        modifier = Modifier.padding(end = 12.dp)
                     )
                     Text(
                         text = "${uiState.shelfCount} bottles · ${uiState.routineCount} steps · ${uiState.wishlistCount} wishlist",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = KuroColors.TextPrimary
+                        style = MaterialTheme.typography.labelSmall,
+                        color = KuroColors.TextPrimary,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -122,7 +140,7 @@ fun BackupSheet(
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp,
-                        color = KuroColors.RoseAccent
+                        color = KuroColors.Primary
                     )
                     Spacer(modifier = Modifier.padding(horizontal = 6.dp))
                     Text(
@@ -139,6 +157,11 @@ fun BackupSheet(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(KuroColors.StatusActiveBg)
+                        .border(
+                            1.dp,
+                            KuroColors.StatusActiveText.copy(alpha = 0.25f),
+                            RoundedCornerShape(12.dp)
+                        )
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Text(
@@ -155,6 +178,11 @@ fun BackupSheet(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(KuroColors.StatusExpiredBg)
+                        .border(
+                            1.dp,
+                            KuroColors.StatusExpiredText.copy(alpha = 0.25f),
+                            RoundedCornerShape(12.dp)
+                        )
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Text(
@@ -165,7 +193,11 @@ fun BackupSheet(
                 }
             }
 
-            KuroFlatCard(containerColor = KuroColors.Surface) {
+            KuroFlatCard(
+                containerColor = KuroColors.SurfaceContainerLowest,
+                borderColor = KuroColors.OutlineVariant,
+                cornerRadius = 12.dp
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -174,11 +206,13 @@ fun BackupSheet(
                 ) {
                     Text(
                         text = "Export Backup",
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        color = KuroColors.TextPrimary
                     )
                     Text(
                         text = "Creates a portable JSON file containing your PAO shelf, empty reviews, routine schedules, and wishlist.",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KuroColors.TextSecondary
                     )
                     KuroPrimaryButton(
                         label = "Export JSON Backup",
@@ -192,7 +226,11 @@ fun BackupSheet(
                 }
             }
 
-            KuroFlatCard(containerColor = KuroColors.Surface) {
+            KuroFlatCard(
+                containerColor = KuroColors.SurfaceContainerLowest,
+                borderColor = KuroColors.OutlineVariant,
+                cornerRadius = 12.dp
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -201,11 +239,13 @@ fun BackupSheet(
                 ) {
                     Text(
                         text = "Restore Backup",
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        color = KuroColors.TextPrimary
                     )
                     Text(
                         text = "Pick a previously exported KuroShelf JSON file. You will see its item counts before replacing local data.",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KuroColors.TextSecondary
                     )
                     KuroSecondaryButton(
                         label = "Choose Backup File",
@@ -232,7 +272,8 @@ fun BackupSheet(
             title = {
                 Text(
                     text = "Restore this backup?",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleLarge,
+                    color = KuroColors.TextPrimary
                 )
             },
             text = {
@@ -241,7 +282,8 @@ fun BackupSheet(
                         "${pending.routineSteps.size} routine step${if (pending.routineSteps.size == 1) "" else "s"}, and " +
                         "${pending.wishlistItems.size} wishlist item${if (pending.wishlistItems.size == 1) "" else "s"}.\n\n" +
                         "Restoring will replace all current data on this device.",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = KuroColors.TextSecondary
                 )
             },
             confirmButton = {

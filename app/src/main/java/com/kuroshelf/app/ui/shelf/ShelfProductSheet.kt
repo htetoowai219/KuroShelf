@@ -1,22 +1,33 @@
 package com.kuroshelf.app.ui.shelf
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,12 +42,18 @@ import com.kuroshelf.app.domain.PaoCalculator
 import com.kuroshelf.app.domain.model.ProductCategory
 import com.kuroshelf.app.ui.components.CategoryPickerRow
 import com.kuroshelf.app.ui.components.KuroChip
+import com.kuroshelf.app.ui.components.KuroFlatCard
+import com.kuroshelf.app.ui.components.KuroModalSheetHeader
 import com.kuroshelf.app.ui.components.KuroPrimaryButton
+import com.kuroshelf.app.ui.components.KuroSheetDragHandle
+import com.kuroshelf.app.ui.components.KuroSheetShape
 import com.kuroshelf.app.ui.components.PRESET_PAO_MONTHS
 import com.kuroshelf.app.ui.components.PaoQuickSelectSection
 import com.kuroshelf.app.ui.components.kuroTextFieldColors
 import com.kuroshelf.app.ui.theme.KuroColors
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,6 +98,7 @@ fun ShelfProductSheet(
     var openedDate by remember(editingProduct) {
         mutableStateOf(editingProduct?.openedDate ?: LocalDate.now())
     }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     val resolvedPao: Int? = if (isCustomPao) customPaoText.toIntOrNull() else selectedPreset
     val isNameValid = name.trim().isNotEmpty()
@@ -98,7 +116,9 @@ fun ShelfProductSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = KuroColors.Background
+        shape = KuroSheetShape,
+        containerColor = KuroColors.Surface,
+        dragHandle = { KuroSheetDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -108,30 +128,13 @@ fun ShelfProductSheet(
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding()
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (isEditing) "Edit Bottle" else "Add to Shelf",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                if (editingProduct != null && onDelete != null) {
-                    TextButton(onClick = {
-                        onDelete(editingProduct.id)
-                        onDismiss()
-                    }) {
-                        Text(
-                            text = "Delete",
-                            color = KuroColors.StatusExpiredText,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-            }
+            KuroModalSheetHeader(
+                eyebrow = "PAO Shelf",
+                title = if (isEditing) "Edit Bottle" else "Add to Shelf",
+                onDismiss = onDismiss
+            )
 
             OutlinedTextField(
                 value = name,
@@ -147,6 +150,7 @@ fun ShelfProductSheet(
                     { Text(text = msg, color = KuroColors.StatusExpiredText) }
                 },
                 colors = kuroTextFieldColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -173,17 +177,17 @@ fun ShelfProductSheet(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KuroChip(
-                        label = if (isEditing && editingProduct?.openedDate != null && openedDate != LocalDate.now()) {
+                        label = if (isOpened && openedDate != LocalDate.now()) {
                             "Opened ${openedDate.format(dateFormatter)}"
                         } else {
                             "Opened Today"
                         },
                         selected = isOpened,
                         onClick = {
-                            isOpened = true
-                            if (editingProduct?.openedDate == null) {
+                            if (!isOpened) {
                                 openedDate = LocalDate.now()
                             }
+                            isOpened = true
                         }
                     )
                     KuroChip(
@@ -191,6 +195,45 @@ fun ShelfProductSheet(
                         selected = !isOpened,
                         onClick = { isOpened = false }
                     )
+                }
+
+                if (isOpened) {
+                    KuroFlatCard(
+                        containerColor = KuroColors.SurfaceContainerLowest,
+                        borderColor = KuroColors.OutlineVariant,
+                        cornerRadius = 12.dp,
+                        onClick = { showDatePicker = true }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CalendarToday,
+                                    contentDescription = null,
+                                    tint = KuroColors.Primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Opened date",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = KuroColors.TextPrimary
+                                )
+                            }
+                            Text(
+                                text = openedDate.format(dateFormatter),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = KuroColors.Primary
+                            )
+                        }
+                    }
                 }
             }
 
@@ -201,6 +244,7 @@ fun ShelfProductSheet(
                 placeholder = { Text("e.g. Purito, CeraVe") },
                 singleLine = true,
                 colors = kuroTextFieldColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -215,8 +259,6 @@ fun ShelfProductSheet(
                     onSelect = { category = it }
                 )
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
 
             KuroPrimaryButton(
                 label = if (isEditing) "Save Changes" else "Save Bottle",
@@ -236,6 +278,67 @@ fun ShelfProductSheet(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (editingProduct != null && onDelete != null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TextButton(onClick = {
+                        onDelete(editingProduct.id)
+                        onDismiss()
+                    }) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = null,
+                            tint = KuroColors.StatusExpiredText,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Delete Bottle",
+                            color = KuroColors.StatusExpiredText,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        val initialMillis = openedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        val pickerColors = DatePickerDefaults.colors(containerColor = KuroColors.Surface)
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            colors = pickerColors,
+            confirmButton = {
+                TextButton(onClick = {
+                    val millis = pickerState.selectedDateMillis
+                    if (millis != null) {
+                        openedDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                    }
+                    showDatePicker = false
+                }) {
+                    Text(
+                        text = "Select",
+                        color = KuroColors.Primary,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(
+                        text = "Cancel",
+                        color = KuroColors.TextSecondary,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        ) {
+            DatePicker(state = pickerState, colors = pickerColors)
         }
     }
 }

@@ -3,14 +3,13 @@ package com.kuroshelf.app.ui.shelf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Star
@@ -38,7 +37,10 @@ import com.kuroshelf.app.domain.BackupSerializer
 import com.kuroshelf.app.domain.model.MascotState
 import com.kuroshelf.app.ui.components.KuroFlatCard
 import com.kuroshelf.app.ui.components.KuroMascot
+import com.kuroshelf.app.ui.components.KuroModalSheetHeader
 import com.kuroshelf.app.ui.components.KuroPrimaryButton
+import com.kuroshelf.app.ui.components.KuroSheetDragHandle
+import com.kuroshelf.app.ui.components.KuroSheetShape
 import com.kuroshelf.app.ui.components.kuroTextFieldColors
 import com.kuroshelf.app.ui.theme.KuroColors
 
@@ -58,7 +60,9 @@ fun FinishBottleSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = KuroColors.Background
+        shape = KuroSheetShape,
+        containerColor = KuroColors.Surface,
+        dragHandle = { KuroSheetDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -68,42 +72,59 @@ fun FinishBottleSheet(
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding()
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            KuroModalSheetHeader(
+                eyebrow = "Empty Bottle",
+                title = if (isEditOnly) "Empty Bottle Review" else "Finish Bottle",
+                onDismiss = onDismiss
+            )
+
+            KuroFlatCard(
+                containerColor = KuroColors.SurfaceContainerLow,
+                borderColor = KuroColors.OutlineVariant,
+                cornerRadius = 12.dp
             ) {
-                KuroMascot(
-                    state = MascotState.BOTTLE_FINISHED,
-                    size = 64.dp
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isEditOnly) "Empty Bottle Review" else "Finish Bottle",
-                        style = MaterialTheme.typography.titleLarge
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    KuroMascot(
+                        state = MascotState.BOTTLE_FINISHED,
+                        size = 58.dp
                     )
-                    val subtitle = listOfNotNull(
-                        product.name,
-                        product.brand?.takeIf { it.isNotBlank() }
-                    ).joinToString(" · ")
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = KuroColors.TextSecondary
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = product.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = KuroColors.TextPrimary
+                        )
+                        if (!product.brand.isNullOrBlank()) {
+                            Text(
+                                text = product.brand,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = KuroColors.TextSecondary
+                            )
+                        }
+                    }
                 }
             }
 
             if (!isEditOnly) {
                 Text(
                     text = "This bottle will be marked Finished and unlinked from any routine steps. Rating and notes are optional.",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = KuroColors.TextSecondary
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -116,12 +137,16 @@ fun FinishBottleSheet(
                     )
                     Text(
                         text = if (rating != null) "$rating / 5 stars" else "Tap a star",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = KuroColors.RoseAccentDark
+                        style = MaterialTheme.typography.labelSmall,
+                        color = KuroColors.Primary
                     )
                 }
 
-                KuroFlatCard(containerColor = KuroColors.Surface) {
+                KuroFlatCard(
+                    containerColor = KuroColors.SurfaceContainerLowest,
+                    borderColor = KuroColors.OutlineVariant,
+                    cornerRadius = 12.dp
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -139,7 +164,7 @@ fun FinishBottleSheet(
                                 Icon(
                                     imageVector = if (filled) Icons.Rounded.Star else Icons.Rounded.StarOutline,
                                     contentDescription = "$star star${if (star == 1) "" else "s"}",
-                                    tint = if (filled) KuroColors.RoseAccent else KuroColors.Border,
+                                    tint = if (filled) KuroColors.Primary else KuroColors.Outline,
                                     modifier = Modifier.size(30.dp)
                                 )
                             }
@@ -167,11 +192,16 @@ fun FinishBottleSheet(
                     )
                 },
                 colors = kuroTextFieldColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
             if (!isEditOnly) {
-                KuroFlatCard(containerColor = KuroColors.Surface) {
+                KuroFlatCard(
+                    containerColor = KuroColors.SurfaceContainerLowest,
+                    borderColor = KuroColors.OutlineVariant,
+                    cornerRadius = 12.dp
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -187,25 +217,24 @@ fun FinishBottleSheet(
                             )
                             Text(
                                 text = "Save this bottle under Wishlist → Repurchase",
-                                style = MaterialTheme.typography.labelSmall
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = KuroColors.TextSecondary
                             )
                         }
                         Switch(
                             checked = addToRepurchase,
                             onCheckedChange = { addToRepurchase = it },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = KuroColors.OnRoseAccent,
-                                checkedTrackColor = KuroColors.RoseAccent,
+                                checkedThumbColor = KuroColors.OnPrimary,
+                                checkedTrackColor = KuroColors.Primary,
                                 uncheckedThumbColor = KuroColors.TextSecondary,
-                                uncheckedTrackColor = KuroColors.BlushContainer,
-                                uncheckedBorderColor = KuroColors.Border
+                                uncheckedTrackColor = KuroColors.SurfaceContainerHigh,
+                                uncheckedBorderColor = KuroColors.OutlineVariant
                             )
                         )
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(2.dp))
 
             KuroPrimaryButton(
                 label = if (isEditOnly) "Save Review" else "Finish Bottle",

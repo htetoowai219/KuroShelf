@@ -4,7 +4,7 @@ An offline-first Android skincare companion app for a single user that unifies d
 
 - **Project Mode:** Prototype / MVP — Fast working offline v1; solid core loops, skip production and store ceremony (Cap: 2–4 phases)
 - **Build Approach:** Tracer Bullet (Prove local persistence, PAO/routine domain logic, and UI end-to-end in Phase 01, then layer Android-native capabilities and polish)
-- **Tech Stack:** Native Android — Kotlin 2.x, Jetpack Compose (Material 3), Navigation Compose, Jetpack Glance (AppWidget), Room (SQLite) + KSP, WorkManager, Preferences DataStore, Coroutines/StateFlow, manual DI (`AppContainer`), JUnit 4 (`minSdk = 26`, `compileSdk = 35`)
+- **Tech Stack:** Native Android — Kotlin 2.x, Jetpack Compose (Material 3), Navigation Compose, Jetpack Glance (AppWidget), Room (SQLite) + KSP, WorkManager, Preferences DataStore, Coroutines/StateFlow, manual DI (`AppContainer`), JUnit 4 (`minSdk = 26`, `compileSdk = 35`), bundled offline static `.ttf` fonts (`Outfit`, `DM Sans`, `JetBrains Mono`)
 
 ## Non-Goals & Deferred
 Out of scope for the current roadmap so phases stay focused:
@@ -26,6 +26,7 @@ Out of scope for the current roadmap so phases stay focused:
 | 02 | Android-Native Superpowers | Verified | [02-android-native-superpowers.md](plans/02-android-native-superpowers.md) |
 | 03 | Iteration & Polish | Verified | [03-iteration-and-polish.md](plans/03-iteration-and-polish.md) |
 | 04 | Dark Mode | Verified | [04-dark-mode.md](plans/04-dark-mode.md) |
+| 05 | UI Design Overhaul | Developed | [05-ui-design-overhaul.md](plans/05-ui-design-overhaul.md) |
 
 ---
 
@@ -79,3 +80,15 @@ Add a cohesive dark pink/charcoal theme across the app, home-screen widget, and 
   - [x] `RoutineGlanceWidget` `ThemeMode`-aware dark palette & live refresh wiring
 - [x] Verify phase: `/check verify Dark Mode`
 Plan: [04-dark-mode.md](plans/04-dark-mode.md) · Code: `app/src/main/java/com/kuroshelf/app/domain/model/ThemeMode.kt`, `app/src/main/java/com/kuroshelf/app/data/preferences/AppearancePreferencesRepository.kt`, `app/src/main/java/com/kuroshelf/app/ui/theme/`, `app/src/main/java/com/kuroshelf/app/ui/appearance/`, `app/src/main/java/com/kuroshelf/app/ui/components/KuroMascot.kt`, `app/src/main/java/com/kuroshelf/app/ui/widget/RoutineGlanceWidget.kt`, `app/src/main/res/values-night/themes.xml`, `app/src/test/java/com/kuroshelf/app/domain/ThemeModeTest.kt`
+
+### 05. UI Design Overhaul · Developed
+Overhaul the entire app UI—all three main tabs, all modal bottom sheets, and the Jetpack Glance home-screen widget—to match the Stitch `KuroShelf` design system (`Sakura Porcelain` light mode and `Midnight Berry` dark mode with `Outfit`, `DM Sans`, and `JetBrains Mono` typography and flat 1dp hairline layering), substituting all Stitch cat images with the existing Canvas `KuroMascot` (including a mini top-bar badge and Hero/header placements) while preserving all existing behaviors (`System` / `Light` / `Dark` sheet, `Unopened` / `Finished` Shelf filters, routine step reordering, `Today` / `All` toggle, ratings/reviews, reminders, and backup).
+**Done when:** Every screen, bottom sheet, navigation bar, and the home-screen widget reflects the `Sakura Porcelain` (light) and `Midnight Berry` (dark) tokens, typography, and redesigned Stitch layouts with crisp contrast, the Canvas `KuroMascot` appears across the top bar, Routine Hero card, and Shelf/Wishlist headers without using any Stitch cat image assets, and all existing routines, PAO shelf, wishlist, widget, reminder, appearance, and backup flows work cleanly.
+- [x] Architect plan: `/architect UI Design Overhaul`
+- [x] Build phase: `/develop UI Design Overhaul`
+  - [x] Bundled `Outfit` / `DM Sans` / `JetBrains Mono` fonts, `Sakura Porcelain` & `Midnight Berry` tokens, and `values*/themes.xml`
+  - [x] `KuroMascot` Midnight Berry & mini-badge calibration, `SharedComponents`, and flat `KuroShelfNavHost` bottom bar
+  - [x] `RoutinesScreen` sticky top utility bar, Cat-Companion Hero Progress Card, and `ShelfScreen` / `WishlistScreen` overhaul
+  - [x] All 8 modal bottom sheets and `RoutineGlanceWidget` overhaul
+- [ ] Verify phase: `/check verify UI Design Overhaul`
+Plan: [05-ui-design-overhaul.md](plans/05-ui-design-overhaul.md) · Code: `app/src/main/res/font/`, `app/src/main/java/com/kuroshelf/app/ui/`

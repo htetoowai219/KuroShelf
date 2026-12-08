@@ -1,17 +1,23 @@
 package com.kuroshelf.app.ui.wishlist
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -33,8 +39,12 @@ import com.kuroshelf.app.domain.model.WishlistPriority
 import com.kuroshelf.app.domain.model.WishlistType
 import com.kuroshelf.app.ui.components.CategoryPickerRow
 import com.kuroshelf.app.ui.components.KuroChip
+import com.kuroshelf.app.ui.components.KuroModalSheetHeader
 import com.kuroshelf.app.ui.components.KuroPrimaryButton
+import com.kuroshelf.app.ui.components.KuroSheetDragHandle
+import com.kuroshelf.app.ui.components.KuroSheetShape
 import com.kuroshelf.app.ui.components.kuroTextFieldColors
+import com.kuroshelf.app.ui.theme.JetBrainsMonoFamily
 import com.kuroshelf.app.ui.theme.KuroColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,7 +95,9 @@ fun WishlistItemSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = KuroColors.Background
+        shape = KuroSheetShape,
+        containerColor = KuroColors.Surface,
+        dragHandle = { KuroSheetDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -95,30 +107,13 @@ fun WishlistItemSheet(
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding()
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (isEditing) "Edit Wishlist Item" else "Add to Wishlist",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                if (editingItem != null && onDelete != null) {
-                    TextButton(onClick = {
-                        onDelete(editingItem.id)
-                        onDismiss()
-                    }) {
-                        Text(
-                            text = "Delete",
-                            color = KuroColors.StatusExpiredText,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-            }
+            KuroModalSheetHeader(
+                eyebrow = "Wishlist & Rebuy",
+                title = if (isEditing) "Edit Wishlist Item" else "Add to Wishlist",
+                onDismiss = onDismiss
+            )
 
             OutlinedTextField(
                 value = name,
@@ -134,6 +129,7 @@ fun WishlistItemSheet(
                     { Text(text = msg, color = KuroColors.StatusExpiredText) }
                 },
                 colors = kuroTextFieldColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -193,6 +189,7 @@ fun WishlistItemSheet(
                     label = { Text("Brand") },
                     singleLine = true,
                     colors = kuroTextFieldColors(),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1.3f)
                 )
                 OutlinedTextField(
@@ -201,7 +198,12 @@ fun WishlistItemSheet(
                     label = { Text("Price") },
                     placeholder = { Text("$18") },
                     singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = JetBrainsMonoFamily,
+                        fontFeatureSettings = "tnum"
+                    ),
                     colors = kuroTextFieldColors(),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(0.9f)
                 )
             }
@@ -213,6 +215,7 @@ fun WishlistItemSheet(
                 placeholder = { Text("https://...") },
                 singleLine = true,
                 colors = kuroTextFieldColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -224,10 +227,9 @@ fun WishlistItemSheet(
                 minLines = 2,
                 maxLines = 4,
                 colors = kuroTextFieldColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
 
             KuroPrimaryButton(
                 label = if (isEditing) "Save Changes" else "Save to Wishlist",
@@ -248,6 +250,31 @@ fun WishlistItemSheet(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (editingItem != null && onDelete != null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TextButton(onClick = {
+                        onDelete(editingItem.id)
+                        onDismiss()
+                    }) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = null,
+                            tint = KuroColors.StatusExpiredText,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Delete Item",
+                            color = KuroColors.StatusExpiredText,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
         }
     }
 }

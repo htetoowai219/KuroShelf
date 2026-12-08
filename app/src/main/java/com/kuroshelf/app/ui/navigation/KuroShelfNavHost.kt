@@ -1,5 +1,6 @@
 package com.kuroshelf.app.ui.navigation
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BookmarkBorder
@@ -119,9 +120,9 @@ fun KuroShelfNavHost(
         containerColor = KuroColors.Background,
         bottomBar = {
             androidx.compose.foundation.layout.Column {
-                HorizontalDivider(thickness = 1.dp, color = KuroColors.Border)
+                HorizontalDivider(thickness = 1.dp, color = KuroColors.OutlineVariant)
                 NavigationBar(
-                    containerColor = KuroColors.Surface,
+                    containerColor = KuroColors.SurfaceContainerLowest,
                     tonalElevation = 0.dp
                 ) {
                     KuroTab.entries.forEach { tab ->
@@ -142,11 +143,11 @@ fun KuroShelfNavHost(
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = KuroColors.RoseAccentDark,
-                                selectedTextColor = KuroColors.RoseAccentDark,
-                                indicatorColor = KuroColors.BlushContainer,
-                                unselectedIconColor = KuroColors.TextSecondary,
-                                unselectedTextColor = KuroColors.TextSecondary
+                                selectedIconColor = KuroColors.Primary,
+                                selectedTextColor = KuroColors.Primary,
+                                indicatorColor = KuroColors.SurfaceContainerLow,
+                                unselectedIconColor = KuroColors.TextMuted,
+                                unselectedTextColor = KuroColors.TextMuted
                             )
                         )
                     }
@@ -157,7 +158,9 @@ fun KuroShelfNavHost(
         NavHost(
             navController = navController,
             startDestination = KuroTab.ROUTINES.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             composable(KuroTab.ROUTINES.route) {
                 RoutinesScreen(

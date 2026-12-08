@@ -39,7 +39,8 @@ import kotlin.math.sin
 fun KuroMascot(
     state: MascotState,
     modifier: Modifier = Modifier,
-    size: Dp = 72.dp
+    size: Dp = 72.dp,
+    showBorder: Boolean = false
 ) {
     val colors = LocalKuroColors.current
     val isDark = LocalKuroIsDark.current
@@ -116,12 +117,12 @@ fun KuroMascot(
             radius = minOf(w, h) * 0.46f,
             center = Offset(cx, cy)
         )
-        if (isDark) {
+        if (isDark || showBorder) {
             drawCircle(
-                color = colors.kuroDarkBackdropRing,
+                color = if (isDark) colors.kuroDarkBackdropRing else colors.outlineVariant,
                 radius = minOf(w, h) * 0.46f,
                 center = Offset(cx, cy),
-                style = Stroke(width = w * 0.014f)
+                style = Stroke(width = w * if (showBorder) 0.03f else 0.014f)
             )
         }
 

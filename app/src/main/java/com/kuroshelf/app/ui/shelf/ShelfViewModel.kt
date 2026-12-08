@@ -33,10 +33,32 @@ data class ShelfProductUiItem(
     val remainingLabel: String
 )
 
+data class ShelfHealthSummary(
+    val activeCount: Int,
+    val expiringSoonCount: Int,
+    val expiredCount: Int,
+    val expiringOrExpiredCount: Int
+)
+
+internal fun computeShelfHealthSummary(statuses: List<ProductStatus>): ShelfHealthSummary {
+    val active = statuses.count { it == ProductStatus.ACTIVE }
+    val expiring = statuses.count { it == ProductStatus.EXPIRING_SOON }
+    val expired = statuses.count { it == ProductStatus.EXPIRED }
+    return ShelfHealthSummary(
+        activeCount = active,
+        expiringSoonCount = expiring,
+        expiredCount = expired,
+        expiringOrExpiredCount = expiring + expired
+    )
+}
+
 data class ShelfUiState(
     val selectedFilter: ShelfFilter = ShelfFilter.ALL,
     val items: List<ShelfProductUiItem> = emptyList(),
     val totalCount: Int = 0,
+    val activeCount: Int = 0,
+    val expiringSoonCount: Int = 0,
+    val expiredCount: Int = 0,
     val expiringOrExpiredCount: Int = 0
 )
 
@@ -84,15 +106,16 @@ class ShelfViewModel(
             ShelfFilter.FINISHED -> mapped.filter { it.status == ProductStatus.FINISHED }
         }
 
-        val alertCount = mapped.count {
-            it.status == ProductStatus.EXPIRING_SOON || it.status == ProductStatus.EXPIRED
-        }
+        val health = computeShelfHealthSummary(mapped.map { it.status })
 
         ShelfUiState(
             selectedFilter = filter,
             items = filtered,
             totalCount = mapped.size,
-            expiringOrExpiredCount = alertCount
+            activeCount = health.activeCount,
+            expiringSoonCount = health.expiringSoonCount,
+            expiredCount = health.expiredCount,
+            expiringOrExpiredCount = health.expiringOrExpiredCount
         )
     }.stateIn(
         scope = viewModelScope,

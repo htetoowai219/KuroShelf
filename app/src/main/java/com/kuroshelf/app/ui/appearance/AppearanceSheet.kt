@@ -29,6 +29,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.kuroshelf.app.domain.model.ThemeMode
 import com.kuroshelf.app.ui.components.KuroFlatCard
+import com.kuroshelf.app.ui.components.KuroModalSheetHeader
+import com.kuroshelf.app.ui.components.KuroSheetDragHandle
+import com.kuroshelf.app.ui.components.KuroSheetShape
 import com.kuroshelf.app.ui.theme.KuroColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,7 +46,9 @@ fun AppearanceSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = KuroColors.Background
+        shape = KuroSheetShape,
+        containerColor = KuroColors.Surface,
+        dragHandle = { KuroSheetDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -53,16 +58,17 @@ fun AppearanceSheet(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Appearance",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    text = "Choose how KuroShelf looks on this device.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
+            KuroModalSheetHeader(
+                eyebrow = "Theme",
+                title = "Appearance",
+                onDismiss = onDismiss
+            )
+
+            Text(
+                text = "Choose how KuroShelf looks on this device.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = KuroColors.TextSecondary
+            )
 
             AppearanceOptionRow(
                 title = "System",
@@ -74,7 +80,7 @@ fun AppearanceSheet(
 
             AppearanceOptionRow(
                 title = "Light",
-                subtitle = "Minimalist soft pink & white",
+                subtitle = "Sakura Porcelain — crisp white & vibrant rose",
                 icon = Icons.Rounded.LightMode,
                 selected = selectedMode == ThemeMode.LIGHT,
                 onClick = { onSelectMode(ThemeMode.LIGHT) }
@@ -82,7 +88,7 @@ fun AppearanceSheet(
 
             AppearanceOptionRow(
                 title = "Dark",
-                subtitle = "Warm plum-charcoal & soft rose",
+                subtitle = "Midnight Berry — obsidian slate & sakura bloom",
                 icon = Icons.Rounded.DarkMode,
                 selected = selectedMode == ThemeMode.DARK,
                 onClick = { onSelectMode(ThemeMode.DARK) }
@@ -100,8 +106,9 @@ private fun AppearanceOptionRow(
     onClick: () -> Unit
 ) {
     KuroFlatCard(
-        containerColor = if (selected) KuroColors.BlushContainer else KuroColors.Surface,
-        borderColor = if (selected) KuroColors.RoseAccent else KuroColors.Border,
+        containerColor = if (selected) KuroColors.SurfaceContainerLow else KuroColors.SurfaceContainerLowest,
+        borderColor = if (selected) KuroColors.Primary else KuroColors.OutlineVariant,
+        cornerRadius = 12.dp,
         onClick = onClick
     ) {
         Row(
@@ -113,15 +120,15 @@ private fun AppearanceOptionRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
-                    .background(if (selected) KuroColors.BlushContainerStrong else KuroColors.BlushContainer),
+                    .background(if (selected) KuroColors.SurfaceContainer else KuroColors.SurfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (selected) KuroColors.RoseAccentDark else KuroColors.TextSecondary,
+                    tint = if (selected) KuroColors.Primary else KuroColors.TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -133,7 +140,7 @@ private fun AppearanceOptionRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (selected) KuroColors.RoseAccentDark else KuroColors.TextPrimary
+                    color = if (selected) KuroColors.Primary else KuroColors.TextPrimary
                 )
                 Text(
                     text = subtitle,
@@ -147,13 +154,13 @@ private fun AppearanceOptionRow(
                     modifier = Modifier
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(KuroColors.RoseAccent),
+                        .background(KuroColors.Primary),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = "Selected",
-                        tint = KuroColors.OnRoseAccent,
+                        tint = KuroColors.OnPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                 }

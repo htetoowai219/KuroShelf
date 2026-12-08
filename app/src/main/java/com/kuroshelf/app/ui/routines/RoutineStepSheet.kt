@@ -14,10 +14,18 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -40,7 +48,10 @@ import com.kuroshelf.app.domain.DaySchedule
 import com.kuroshelf.app.domain.model.RoutinePeriod
 import com.kuroshelf.app.ui.components.KuroChip
 import com.kuroshelf.app.ui.components.KuroFlatCard
+import com.kuroshelf.app.ui.components.KuroModalSheetHeader
 import com.kuroshelf.app.ui.components.KuroPrimaryButton
+import com.kuroshelf.app.ui.components.KuroSheetDragHandle
+import com.kuroshelf.app.ui.components.KuroSheetShape
 import com.kuroshelf.app.ui.components.kuroTextFieldColors
 import com.kuroshelf.app.ui.theme.KuroColors
 
@@ -79,7 +90,9 @@ fun RoutineStepSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = KuroColors.Background
+        shape = KuroSheetShape,
+        containerColor = KuroColors.Surface,
+        dragHandle = { KuroSheetDragHandle() }
     ) {
         Column(
             modifier = Modifier
@@ -89,30 +102,13 @@ fun RoutineStepSheet(
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding()
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = if (isEditing) "Edit Routine Step" else "Add Routine Step",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                if (editingStep != null && onDelete != null) {
-                    TextButton(onClick = {
-                        onDelete(editingStep.id)
-                        onDismiss()
-                    }) {
-                        Text(
-                            text = "Delete",
-                            color = KuroColors.StatusExpiredText,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-            }
+            KuroModalSheetHeader(
+                eyebrow = "Routine Builder",
+                title = if (isEditing) "Edit Routine Step" else "Add Routine Step",
+                onDismiss = onDismiss
+            )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -120,13 +116,44 @@ fun RoutineStepSheet(
                     style = MaterialTheme.typography.labelLarge,
                     color = KuroColors.TextPrimary
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     RoutinePeriod.entries.forEach { p ->
-                        KuroChip(
-                            label = if (p == RoutinePeriod.AM) "Morning (AM)" else "Evening (PM)",
-                            selected = period == p,
-                            onClick = { period = p }
-                        )
+                        val selected = period == p
+                        val icon = if (p == RoutinePeriod.AM) Icons.Rounded.WbSunny else Icons.Rounded.Bedtime
+                        val label = if (p == RoutinePeriod.AM) "Morning (AM)" else "Evening (PM)"
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (selected) KuroColors.Primary else KuroColors.SurfaceContainerLowest
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) KuroColors.Primary else KuroColors.OutlineVariant,
+                                    shape = RoundedCornerShape(999.dp)
+                                )
+                                .clickable { period = p }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (selected) KuroColors.OnPrimary else KuroColors.TextSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) KuroColors.OnPrimary else KuroColors.TextSecondary
+                            )
+                        }
                     }
                 }
             }
@@ -145,10 +172,11 @@ fun RoutineStepSheet(
                     { Text(text = msg, color = KuroColors.StatusExpiredText) }
                 },
                 colors = kuroTextFieldColors(),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -161,8 +189,8 @@ fun RoutineStepSheet(
                     )
                     Text(
                         text = DaySchedule.formatShort(activeDaysMask),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = KuroColors.RoseAccentDark
+                        style = MaterialTheme.typography.labelSmall,
+                        color = KuroColors.Primary
                     )
                 }
 
@@ -177,11 +205,11 @@ fun RoutineStepSheet(
                                 .size(38.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (selected) KuroColors.RoseAccent else KuroColors.Surface
+                                    if (selected) KuroColors.Primary else KuroColors.SurfaceContainerLowest
                                 )
                                 .border(
                                     width = 1.dp,
-                                    color = if (selected) KuroColors.RoseAccent else KuroColors.Border,
+                                    color = if (selected) KuroColors.Primary else KuroColors.OutlineVariant,
                                     shape = CircleShape
                                 )
                                 .clickable {
@@ -192,7 +220,7 @@ fun RoutineStepSheet(
                             Text(
                                 text = DaySchedule.singleLetter(day),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) KuroColors.OnRoseAccent else KuroColors.TextSecondary
+                                color = if (selected) KuroColors.OnPrimary else KuroColors.TextSecondary
                             )
                         }
                     }
@@ -224,35 +252,51 @@ fun RoutineStepSheet(
                     color = KuroColors.TextPrimary
                 )
 
+                val standaloneSelected = linkedProductId == null
                 KuroFlatCard(
-                    containerColor = if (linkedProductId == null) KuroColors.BlushContainer else KuroColors.Surface,
-                    borderColor = if (linkedProductId == null) KuroColors.RoseAccent else KuroColors.Border,
+                    containerColor = if (standaloneSelected) KuroColors.SurfaceContainerLow else KuroColors.SurfaceContainerLowest,
+                    borderColor = if (standaloneSelected) KuroColors.Primary else KuroColors.OutlineVariant,
+                    cornerRadius = 12.dp,
                     onClick = { linkedProductId = null }
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        Text(
-                            text = "Standalone step",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (linkedProductId == null) KuroColors.RoseAccentDark else KuroColors.TextPrimary
-                        )
-                        Text(
-                            text = "Not tied to a specific bottle on your shelf",
-                            style = MaterialTheme.typography.labelSmall
-                        )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Standalone step",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (standaloneSelected) KuroColors.Primary else KuroColors.TextPrimary
+                            )
+                            Text(
+                                text = "Not tied to a specific bottle on your shelf",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = KuroColors.TextSecondary
+                            )
+                        }
+                        if (standaloneSelected) {
+                            SelectionCheckBadge()
+                        }
                     }
                 }
 
                 if (linkableProducts.isEmpty()) {
                     Text(
                         text = "No open or unopened bottles on your Shelf yet.",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KuroColors.TextSecondary
                     )
                 } else {
                     linkableProducts.forEach { product ->
                         val selected = linkedProductId == product.id
                         KuroFlatCard(
-                            containerColor = if (selected) KuroColors.BlushContainer else KuroColors.Surface,
-                            borderColor = if (selected) KuroColors.RoseAccent else KuroColors.Border,
+                            containerColor = if (selected) KuroColors.SurfaceContainerLow else KuroColors.SurfaceContainerLowest,
+                            borderColor = if (selected) KuroColors.Primary else KuroColors.OutlineVariant,
+                            cornerRadius = 12.dp,
                             onClick = {
                                 linkedProductId = product.id
                                 if (title.isBlank()) {
@@ -263,7 +307,7 @@ fun RoutineStepSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -271,7 +315,7 @@ fun RoutineStepSheet(
                                     Text(
                                         text = product.name,
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = if (selected) KuroColors.RoseAccentDark else KuroColors.TextPrimary
+                                        color = if (selected) KuroColors.Primary else KuroColors.TextPrimary
                                     )
                                     val sub = listOfNotNull(
                                         product.brand?.takeIf { it.isNotBlank() },
@@ -279,21 +323,18 @@ fun RoutineStepSheet(
                                     ).joinToString(" · ")
                                     Text(
                                         text = sub,
-                                        style = MaterialTheme.typography.labelSmall
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = KuroColors.TextSecondary
                                     )
                                 }
-                                Text(
-                                    text = if (selected) "Linked" else "Link",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (selected) KuroColors.RoseAccentDark else KuroColors.TextSecondary
-                                )
+                                if (selected) {
+                                    SelectionCheckBadge()
+                                }
                             }
                         }
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(4.dp))
 
             KuroPrimaryButton(
                 label = if (isEditing) "Save Changes" else "Save Step",
@@ -310,6 +351,49 @@ fun RoutineStepSheet(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (editingStep != null && onDelete != null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    TextButton(onClick = {
+                        onDelete(editingStep.id)
+                        onDismiss()
+                    }) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = null,
+                            tint = KuroColors.StatusExpiredText,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Delete Step",
+                            color = KuroColors.StatusExpiredText,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun SelectionCheckBadge() {
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(KuroColors.Primary),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Check,
+            contentDescription = "Selected",
+            tint = KuroColors.OnPrimary,
+            modifier = Modifier.size(14.dp)
+        )
     }
 }
